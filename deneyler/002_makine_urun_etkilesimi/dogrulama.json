@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "cells_checked": 110,
+  "comparisons_checked": 78,
+  "focus_quantile_comparisons": 28,
+  "selection_checked": true,
+  "hashes_checked": true,
+  "method": "Python standard library statistics; source-based independent calculation",
+  "scope": "Deney 002 betimsel hesapları; anlamlılık veya nedensellik doğrulaması değildir."
+}

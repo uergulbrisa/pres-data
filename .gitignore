@@ -1,0 +1,17 @@
+/analiz_ciktilari/
+/.verification/
+/.venv/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Yerel çalışma dosyaları ve ilgisiz ses projesi
+/rapor_calisma/*
+!/rapor_calisma/kesif_ozeti.png
+!/rapor_calisma/test_best_notebook.py
+/tts_cache/
+/merge.py
+/vocab.csv
+/yds.py
+.env
+.env.*

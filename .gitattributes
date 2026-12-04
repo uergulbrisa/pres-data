@@ -1,0 +1,5 @@
+# Deney kayıtlarındaki SHA-256 özetleri özgün dosya baytlarına bağlıdır.
+*.csv -text
+arsiv/*.ipynb -text
+deneyler/001_dagilim_atlasi/atlas_olustur.py -text
+deneyler/002_makine_urun_etkilesimi/etkilesim_incele.py -text

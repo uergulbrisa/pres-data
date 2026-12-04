@@ -1,0 +1,32 @@
+{
+  "experiment": "001_dagilim_atlasi",
+  "created": "2026-10-25T12:19:31.670877+03:00",
+  "source_sha256": "e9f2a76bd508b466f1700d634e0e6dc1cfcba6b586f4127fedcf84979d00a743",
+  "builder_sha256": "cb6e6de7f001b6f3c6c237b1fd4f00afcae2fe28a700eead8f4a134df6f814de",
+  "python": "3.13.7",
+  "numpy": "2.2.6",
+  "matplotlib": "3.10.7",
+  "pairs": 32,
+  "cells": 128,
+  "observations": 1456,
+  "bins": [
+    0.0,
+    12.666666666666666,
+    25.333333333333332,
+    38.0,
+    50.666666666666664,
+    63.33333333333333,
+    76.0,
+    88.66666666666666,
+    101.33333333333333,
+    114.0,
+    126.66666666666666,
+    139.33333333333331,
+    152.0,
+    164.66666666666666,
+    177.33333333333331,
+    190.0
+  ],
+  "quantile_method": "linear",
+  "interpretation": "Betimsel; otomatik kategori önerisi veya zaman içi kararlılık çıkarımı yok."
+}

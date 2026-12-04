@@ -1,0 +1,49 @@
+{
+  "experiment": "002_makine_urun_etkilesimi",
+  "created": "2026-10-25T12:35:22.030411+03:00",
+  "parent": "001_dagilim_atlasi",
+  "source_sha256": "e9f2a76bd508b466f1700d634e0e6dc1cfcba6b586f4127fedcf84979d00a743",
+  "input_long_sha256": "74b0ca36e2b1d9bf2f2bceacb1b4b1aa341df7ae0ffd03be0828daf7ac2a2c58",
+  "builder_sha256": "214d12359f0f56b1914ae0a85032d999891ebc9d97d942624f1b0b1416b6c4ef",
+  "python": "3.13.7",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "matplotlib": "3.10.7",
+  "machine_counts": {
+    "M01": 245,
+    "M08": 212,
+    "M07": 195,
+    "M06": 181,
+    "M04": 179,
+    "M03": 175,
+    "M05": 153,
+    "M02": 116
+  },
+  "product_coverage": {
+    "U01": 3,
+    "U02": 4,
+    "U03": 3,
+    "U04": 3,
+    "U05": 4,
+    "U06": 3,
+    "U07": 3,
+    "U08": 3,
+    "U09": 3,
+    "U10": 3
+  },
+  "selected_machine": "M01",
+  "selected_product": "U02",
+  "selection": "En çok makine kapsamı; eşitlikte toplam ölçüm, sonra kod",
+  "quantiles": [
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9
+  ],
+  "quantile_method": "linear",
+  "inferential_tests": false,
+  "superiority_definition": "P_emp(C2<reference) + 0.5 P_emp(equal); tüm çapraz ölçüm çiftleri, bağımsız örneklem sayısı değildir",
+  "caveat": "Bağımsızlık ve kategori ataması bilinmiyor. Aralıklar LOO duyarlılığıdır; güven aralığı değildir.",
+  "visual_revision": "Tekrarlanan n etiketleri kaldırıldı; n değerleri rapor tablosunda korunuyor."
+}
