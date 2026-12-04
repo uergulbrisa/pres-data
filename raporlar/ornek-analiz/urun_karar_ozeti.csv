@@ -1,0 +1,11 @@
+﻿urun,makine_sayisi,toplam_olcum,siralanan_aday,disarida_az_olcum,en_iyi_aday,en_kotu_aday,en_iyi_skor,en_kotu_skor,skor_farki,yorum
+U01,3,138,12,0,M01 / C2,M02 / C4,39.8575,95.72000000000001,55.86250000000001,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U02,4,194,15,0,M01 / C2,M03 / C4,66.25,114.165,47.915000000000006,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U03,3,120,8,0,M07 / C2,M02 / C4,31.060000000000006,85.19999999999999,54.139999999999986,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U04,3,168,10,0,M01 / C2,M01 / C3,85.95,125.1875,39.2375,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U05,4,187,14,0,M08 / C2,M04 / C4,61.59000000000001,108.21000000000001,46.62,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U06,3,141,9,0,M07 / C2,M07 / C4,77.72500000000001,119.66,41.93499999999999,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U07,3,103,10,0,M06 / C2,M06 / C4,51.17,91.94000000000001,40.77000000000001,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U08,3,131,11,0,M07 / C2,M05 / C3,62.852500000000006,99.0,36.147499999999994,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U09,3,87,10,0,M03 / C2,M05 / C3,33.795,84.57000000000001,50.775000000000006,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.
+U10,3,187,11,0,M08 / C2,M04 / C4,81.3725,113.66499999999999,32.29249999999999,En düşük skor en iyi; en yüksek skor en kötü. Medyan/IQR/P90 sıralamayı değiştirmez.

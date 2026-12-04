@@ -4,13 +4,13 @@
 
 30 Ekim 2026
 
-Bu notlar 30 Ekim'deki güncellemeyi ve bugün [best.py](best.py) üzerinden çalıştırılan analiz akışını anlatır. [best.ipynb](best.ipynb) kategori ve grup grafikleri için ayrı bir akıştır.
+Bu notlar 30 Ekim'deki güncellemeyi ve bugün [best.py](../best.py) üzerinden çalıştırılan analiz akışını anlatır. [best.ipynb](../best.ipynb) kategori ve grup grafikleri için ayrı bir akıştır.
 
 ## Kullanım
 
 Depo kökünden `python best.py` komutunu çalıştırın. Örnek CSV için dosya yolu hazırdır. Farklı sütun adları kullanıyorsanız `MAKINE_SUTUNU` ve `URUN_SUTUNU` alanlarını doldurun. `HEDEF_SUTUN` ek grup karnelerinin düzeyini belirler. Ürün–makine–C karşılaştırmaları her durumda ayrı kimliklerle korunur.
 
-Bağımlılıklar [requirements.txt](requirements.txt) dosyasında listelenir. `openpyxl` kuruluysa Excel çıktısı da üretilir. Paket eksikse CSV, rapor ve grafikler oluşturulur ve çalışma kaydına Excel uyarısı yazılır.
+Bağımlılıklar [requirements.txt](../requirements.txt) dosyasında listelenir. `openpyxl` kuruluysa Excel çıktısı da üretilir. Paket eksikse CSV, rapor ve grafikler oluşturulur ve çalışma kaydına Excel uyarısı yazılır.
 
 ## Ölçümler nasıl korunuyor?
 

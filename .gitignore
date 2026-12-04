@@ -5,10 +5,9 @@
 __pycache__/
 *.pyc
 
-# Yerel çalışma dosyaları ve ilgisiz ses projesi
-/rapor_calisma/*
-!/rapor_calisma/kesif_ozeti.png
-!/rapor_calisma/test_best_notebook.py
+# Yerel saha verileri
+/veri/*
+!/veri/temiz_ara_tablo.csv
 /tts_cache/
 /merge.py
 /vocab.csv

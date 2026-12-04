@@ -1,0 +1,55 @@
+{
+  "durum": "tamamlandi",
+  "olusturma_zamani": "2026-12-04T20:05:23.469799+03:00",
+  "kaynak": "/workspace/pres-data/veri/temiz_ara_tablo.csv",
+  "kaynak_sha256": "e9f2a76bd508b466f1700d634e0e6dc1cfcba6b586f4127fedcf84979d00a743",
+  "ayarlar": {
+    "makine_sutunu": null,
+    "urun_sutunu": null,
+    "hedef_sutun": null,
+    "minimum": 3,
+    "katsayi": 1.0,
+    "tolerans": 1e-09,
+    "ayirac": ",",
+    "kodlama": "utf-8-sig",
+    "grafik": true,
+    "detay": true,
+    "maksimum": null,
+    "excel": true
+  },
+  "surumler": {
+    "python": "3.13.5",
+    "pandas": "2.3.3",
+    "numpy": "2.5.5",
+    "matplotlib": "3.11.2",
+    "openpyxl": "3.1.5"
+  },
+  "uyarilar": [],
+  "modul_sha256": {
+    "__init__.py": "67e835f149879a652ccf045f3d181e67d06079f97d001bf6fd439fb4168738e4",
+    "__main__.py": "fec82aa1650512a775138e37a201ee685c0b4b58856b47c9a3406704bce9279f",
+    "calistir.py": "6622660e1001ca0907d4eb4b341dd966fd0ba7b34398d4f9bc986e1c3d60482b",
+    "grafikler.py": "554118916266f8538d1c057686c42b9a188062e071c09b004e42c81cbd7ea47e",
+    "istatistik.py": "329c8c6ca8479cf58da65d148c2a227b04840d65879ea58831ad8d4561731a3f",
+    "karsilastir.py": "532118e1020eb953dca85ecda3cdb81bf4c6682dc8488b974491a1139329d5a4",
+    "rapor.py": "67ec9d46dcc5a8dca16951fed43fbec657cd7c506382f23075ad5b667b45f85e",
+    "veri.py": "d35bfde5ba9cc0e54adef16bc9cb9b5116f6cb6bb56317b35a9a698e02468ad1"
+  },
+  "bicim": "liste",
+  "kaynak_satiri": 32,
+  "sayisal_olcum": 1456,
+  "giris_elemani": 1456,
+  "eksik_eleman": 0,
+  "gercek_sifir": 2,
+  "adet_uyusmazligi": 1,
+  "urun": 10,
+  "makine": 8,
+  "cozulen_sutunlar": {
+    "makine": "MAKINE_KODU",
+    "urun": "URUN_KODU",
+    "hedef": [
+      "MAKINE_KODU",
+      "URUN_KODU"
+    ]
+  }
+}

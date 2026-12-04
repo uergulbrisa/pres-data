@@ -1,0 +1,205 @@
+﻿duzey,makine,urun,kategori,sira,adet,medyan,iqr,p90,istikrar_skoru,veri_durumu
+genel,,,C2,1,419,73.0,34.5,100.0,65.55,Adet eşiği sağlandı
+genel,,,C1,2,341,87.0,45.0,126.0,81.8,Adet eşiği sağlandı
+genel,,,C4,3,376,97.0,41.25,138.0,94.0,Adet eşiği sağlandı
+genel,,,C3,4,320,104.0,51.0,146.0,96.73,Adet eşiği sağlandı
+makine,M01,,C2,1,57,62.0,29.0,94.6,58.34,Adet eşiği sağlandı
+makine,M01,,C1,2,48,72.0,54.0,113.30000000000001,72.505,Adet eşiği sağlandı
+makine,M01,,C4,3,61,87.0,44.0,136.0,89.5,Adet eşiği sağlandı
+makine,M01,,C3,4,79,107.0,50.0,146.60000000000002,96.96000000000001,Adet eşiği sağlandı
+makine,M02,,C2,1,44,64.0,25.5,79.7,56.947500000000005,Adet eşiği sağlandı
+makine,M02,,C1,2,26,85.5,47.75,112.0,71.9,Adet eşiği sağlandı
+makine,M02,,C3,3,21,93.0,38.0,137.0,89.19999999999999,Adet eşiği sağlandı
+makine,M02,,C4,4,25,96.0,39.0,130.4,95.48,Adet eşiği sağlandı
+makine,M03,,C2,1,61,50.0,40.0,93.0,53.25,Adet eşiği sağlandı
+makine,M03,,C1,2,43,74.0,44.5,110.4,68.195,Adet eşiği sağlandı
+makine,M03,,C4,3,38,72.5,50.0,118.80000000000003,69.39500000000001,Adet eşiği sağlandı
+makine,M03,,C3,4,33,84.0,54.0,157.20000000000002,98.68,Adet eşiği sağlandı
+makine,M04,,C2,1,57,83.0,21.0,108.6,83.41,Adet eşiği sağlandı
+makine,M04,,C1,2,58,92.0,32.75,137.3,93.22500000000001,Adet eşiği sağlandı
+makine,M04,,C3,3,22,123.5,49.5,156.3,107.91000000000001,Adet eşiği sağlandı
+makine,M04,,C4,4,42,123.5,35.75,154.0,115.04,Adet eşiği sağlandı
+makine,M05,,C2,1,29,81.0,23.0,95.39999999999999,72.10999999999999,Adet eşiği sağlandı
+makine,M05,,C1,2,37,84.0,34.0,118.8,84.59,Adet eşiği sağlandı
+makine,M05,,C4,3,50,96.0,44.0,131.1,91.0425,Adet eşiği sağlandı
+makine,M05,,C3,4,37,104.0,43.0,136.39999999999998,93.28,Adet eşiği sağlandı
+makine,M06,,C2,1,71,86.0,23.5,103.0,79.39999999999999,Adet eşiği sağlandı
+makine,M06,,C1,2,33,101.0,37.0,137.8,96.46000000000001,Adet eşiği sağlandı
+makine,M06,,C3,3,46,104.5,52.5,153.5,100.475,Adet eşiği sağlandı
+makine,M06,,C4,4,31,107.0,46.0,147.0,103.875,Adet eşiği sağlandı
+makine,M07,,C2,1,57,66.0,25.0,87.8,58.89,Adet eşiği sağlandı
+makine,M07,,C1,2,41,84.0,58.0,131.0,78.25,Adet eşiği sağlandı
+makine,M07,,C3,3,45,100.0,44.0,131.4,89.28,Adet eşiği sağlandı
+makine,M07,,C4,4,52,97.5,28.0,139.6,97.22,Adet eşiği sağlandı
+makine,M08,,C2,1,43,79.0,20.0,104.00000000000003,74.12,Adet eşiği sağlandı
+makine,M08,,C1,2,55,96.0,37.0,135.0,93.69,Adet eşiği sağlandı
+makine,M08,,C4,3,77,97.0,32.0,132.0,93.87,Adet eşiği sağlandı
+makine,M08,,C3,4,37,116.0,40.0,142.8,103.04,Adet eşiği sağlandı
+urun,,U01,C2,1,33,48.0,18.0,68.6,45.98,Adet eşiği sağlandı
+urun,,U01,C1,2,49,65.0,30.0,103.4,62.24000000000001,Adet eşiği sağlandı
+urun,,U01,C4,3,32,74.5,28.5,112.90000000000002,77.45750000000001,Adet eşiği sağlandı
+urun,,U01,C3,4,24,79.5,43.75,116.8,79.8,Adet eşiği sağlandı
+urun,,U02,C2,1,68,76.5,21.25,99.30000000000001,75.8375,Adet eşiği sağlandı
+urun,,U02,C1,2,31,100.0,34.0,125.0,91.75,Adet eşiği sağlandı
+urun,,U02,C4,3,50,98.5,39.75,132.70000000000002,96.655,Adet eşiği sağlandı
+urun,,U02,C3,4,45,114.0,35.0,152.4,107.69000000000001,Adet eşiği sağlandı
+urun,,U03,C2,1,46,38.0,20.25,58.0,34.1875,Adet eşiği sağlandı
+urun,,U03,C1,2,30,54.0,36.0,84.5,54.14,Adet eşiği sağlandı
+urun,,U03,C4,3,26,70.0,24.25,99.5,66.25,Adet eşiği sağlandı
+urun,,U03,C3,4,18,76.5,46.5,114.80000000000001,71.50250000000001,Adet eşiği sağlandı
+urun,,U04,C2,1,45,98.0,18.0,112.0,93.58,Adet eşiği sağlandı
+urun,,U04,C1,2,38,111.0,31.5,142.30000000000004,102.32000000000001,Adet eşiği sağlandı
+urun,,U04,C4,3,59,120.0,40.5,155.20000000000002,112.58,Adet eşiği sağlandı
+urun,,U04,C3,4,26,125.0,31.75,157.0,125.1875,Adet eşiği sağlandı
+urun,,U05,C2,1,44,72.5,21.25,86.80000000000001,66.9425,Adet eşiği sağlandı
+urun,,U05,C1,2,44,90.5,23.25,120.80000000000001,86.84000000000002,Adet eşiği sağlandı
+urun,,U05,C4,3,57,98.0,28.0,122.4,93.0,Adet eşiği sağlandı
+urun,,U05,C3,4,42,113.0,48.0,145.8,104.0775,Adet eşiği sağlandı
+urun,,U06,C2,1,45,85.0,18.0,103.4,82.64,Adet eşiği sağlandı
+urun,,U06,C1,2,45,102.0,33.0,134.8,99.50000000000001,Adet eşiği sağlandı
+urun,,U06,C3,3,18,121.5,52.0,162.5,111.54750000000001,Adet eşiği sağlandı
+urun,,U06,C4,4,33,122.0,38.0,159.8,117.36000000000001,Adet eşiği sağlandı
+urun,,U07,C2,1,28,57.0,19.75,75.9,55.84,Adet eşiği sağlandı
+urun,,U07,C1,2,11,61.0,37.5,94.0,60.45,Adet eşiği sağlandı
+urun,,U07,C4,3,16,81.0,27.0,102.0,79.4,Adet eşiği sağlandı
+urun,,U07,C3,4,48,87.5,52.5,146.0,84.97500000000001,Adet eşiği sağlandı
+urun,,U08,C2,1,31,69.0,20.5,87.0,67.575,Adet eşiği sağlandı
+urun,,U08,C1,2,27,90.0,42.0,126.80000000000001,78.925,Adet eşiği sağlandı
+urun,,U08,C4,3,30,94.0,32.25,130.0,89.23750000000001,Adet eşiği sağlandı
+urun,,U08,C3,4,43,105.0,35.0,133.8,96.415,Adet eşiği sağlandı
+urun,,U09,C2,1,19,40.0,18.0,52.8,34.730000000000004,Adet eşiği sağlandı
+urun,,U09,C1,2,18,71.0,35.75,102.3,67.9325,Adet eşiği sağlandı
+urun,,U09,C4,3,32,80.5,40.0,103.9,69.0575,Adet eşiği sağlandı
+urun,,U09,C3,4,18,77.0,17.75,88.0,70.28750000000001,Adet eşiği sağlandı
+urun,,U10,C2,1,60,83.0,15.0,103.1,84.09500000000001,Adet eşiği sağlandı
+urun,,U10,C1,2,48,100.0,43.5,143.10000000000002,96.57750000000001,Adet eşiği sağlandı
+urun,,U10,C3,3,38,113.0,41.5,145.8,106.81750000000001,Adet eşiği sağlandı
+urun,,U10,C4,4,41,112.0,39.0,142.0,108.30000000000001,Adet eşiği sağlandı
+makine_urun,M01,U01,C2,1,18,43.0,16.5,57.6,39.8575,Adet eşiği sağlandı
+makine_urun,M01,U01,C1,2,26,59.0,31.25,94.0,55.625,Adet eşiği sağlandı
+makine_urun,M01,U01,C4,3,15,73.0,23.5,108.0,69.715,Adet eşiği sağlandı
+makine_urun,M01,U01,C3,4,12,83.0,35.25,111.9,81.9,Adet eşiği sağlandı
+makine_urun,M02,U01,C3,1,4,58.0,28.75,81.4,53.12500000000001,Adet eşiği sağlandı
+makine_urun,M02,U01,C2,2,12,50.5,19.75,70.8,55.635000000000005,Adet eşiği sağlandı
+makine_urun,M02,U01,C1,3,8,70.5,53.5,110.6,69.95,Adet eşiği sağlandı
+makine_urun,M02,U01,C4,4,5,95.0,32.0,123.2,95.72000000000001,Adet eşiği sağlandı
+makine_urun,M05,U01,C2,1,3,50.0,6.0,55.6,49.915000000000006,Adet eşiği sağlandı
+makine_urun,M05,U01,C1,2,15,75.0,18.5,94.19999999999999,66.76,Adet eşiği sağlandı
+makine_urun,M05,U01,C4,3,12,72.5,21.75,99.9,73.08,Adet eşiği sağlandı
+makine_urun,M05,U01,C3,4,8,93.5,48.0,123.8,84.56,Adet eşiği sağlandı
+makine_urun,M01,U02,C2,1,12,67.0,8.0,76.0,66.25,Adet eşiği sağlandı
+makine_urun,M01,U02,C4,2,12,81.0,28.75,108.0,81.8025,Adet eşiği sağlandı
+makine_urun,M01,U02,C1,3,4,88.0,27.75,109.5,86.3925,Adet eşiği sağlandı
+makine_urun,M01,U02,C3,4,15,105.0,33.0,138.2,101.91999999999999,Adet eşiği sağlandı
+makine_urun,M03,U02,C2,1,12,80.0,22.25,96.6,75.33749999999999,Adet eşiği sağlandı
+makine_urun,M03,U02,C1,2,4,87.5,14.0,102.3,84.3825,Adet eşiği sağlandı
+makine_urun,M03,U02,C4,3,8,113.5,40.0,142.2,114.165,Adet eşiği sağlandı
+makine_urun,M03,U02,C3,,0,,,,,Veri yok
+makine_urun,M06,U02,C2,1,22,77.0,22.5,96.0,75.61749999999999,Adet eşiği sağlandı
+makine_urun,M06,U02,C4,2,12,96.0,38.5,131.5,96.93250000000002,Adet eşiği sağlandı
+makine_urun,M06,U02,C1,3,15,107.0,27.5,134.6,102.03000000000002,Adet eşiği sağlandı
+makine_urun,M06,U02,C3,4,12,123.5,49.25,163.7,111.73250000000002,Adet eşiği sağlandı
+makine_urun,M08,U02,C2,1,22,80.0,20.75,105.0,81.215,Adet eşiği sağlandı
+makine_urun,M08,U02,C1,2,8,95.0,33.5,127.39999999999999,89.675,Adet eşiği sağlandı
+makine_urun,M08,U02,C4,3,18,103.0,30.5,125.6,101.17,Adet eşiği sağlandı
+makine_urun,M08,U02,C3,4,18,115.5,31.0,143.5,108.35000000000001,Adet eşiği sağlandı
+makine_urun,M02,U03,C2,1,12,43.5,24.0,62.9,45.980000000000004,Adet eşiği sağlandı
+makine_urun,M02,U03,C4,2,8,80.0,32.0,123.6,85.19999999999999,Adet eşiği sağlandı
+makine_urun,M02,U03,C1,,0,,,,,Veri yok
+makine_urun,M02,U03,C3,,0,,,,,Veri yok
+makine_urun,M03,U03,C2,1,22,34.5,20.0,47.900000000000006,31.797500000000003,Adet eşiği sağlandı
+makine_urun,M03,U03,C1,2,12,51.0,32.5,80.10000000000001,52.32750000000001,Adet eşiği sağlandı
+makine_urun,M03,U03,C4,3,18,64.5,27.25,89.0,59.9375,Adet eşiği sağlandı
+makine_urun,M03,U03,C3,,0,,,,,Veri yok
+makine_urun,M07,U03,C2,1,12,31.0,14.75,54.400000000000006,31.060000000000006,Adet eşiği sağlandı
+makine_urun,M07,U03,C1,2,18,54.0,34.5,85.5,57.2075,Adet eşiği sağlandı
+makine_urun,M07,U03,C3,3,18,76.5,46.5,114.80000000000001,71.50250000000001,Adet eşiği sağlandı
+makine_urun,M07,U03,C4,,0,,,,,Veri yok
+makine_urun,M01,U04,C2,1,12,95.0,24.75,104.7,85.95,Adet eşiği sağlandı
+makine_urun,M01,U04,C1,2,15,112.0,15.0,122.6,100.525,Adet eşiği sağlandı
+makine_urun,M01,U04,C4,3,22,117.0,37.75,147.3,112.09250000000002,Adet eşiği sağlandı
+makine_urun,M01,U04,C3,4,26,125.0,31.75,157.0,125.1875,Adet eşiği sağlandı
+makine_urun,M04,U04,C2,1,15,98.0,20.0,122.39999999999999,96.935,Adet eşiği sağlandı
+makine_urun,M04,U04,C1,2,18,103.0,37.0,152.70000000000002,107.12,Adet eşiği sağlandı
+makine_urun,M04,U04,C4,3,22,126.5,43.25,165.4,115.02000000000001,Adet eşiği sağlandı
+makine_urun,M04,U04,C3,,0,,,,,Veri yok
+makine_urun,M06,U04,C2,1,18,99.5,13.25,108.5,96.8675,Adet eşiği sağlandı
+makine_urun,M06,U04,C1,2,5,118.0,30.0,145.2,103.74,Adet eşiği sağlandı
+makine_urun,M06,U04,C4,3,15,127.0,35.5,158.2,112.27,Adet eşiği sağlandı
+makine_urun,M06,U04,C3,,0,,,,,Veri yok
+makine_urun,M02,U05,C2,1,15,74.0,11.5,81.8,70.7,Adet eşiği sağlandı
+makine_urun,M02,U05,C1,2,3,84.0,31.5,106.4,78.26,Adet eşiği sağlandı
+makine_urun,M02,U05,C4,3,12,98.0,38.25,134.0,100.82750000000001,Adet eşiği sağlandı
+makine_urun,M02,U05,C3,4,12,112.0,26.0,150.5,105.41750000000002,Adet eşiği sağlandı
+makine_urun,M04,U05,C2,1,12,78.5,15.75,88.0,73.39,Adet eşiği sağlandı
+makine_urun,M04,U05,C1,2,15,91.0,19.0,112.19999999999999,86.475,Adet eşiği sağlandı
+makine_urun,M04,U05,C4,3,5,110.0,19.0,125.4,108.21000000000001,Adet eşiği sağlandı
+makine_urun,M04,U05,C3,,0,,,,,Veri yok
+makine_urun,M07,U05,C2,1,12,62.5,18.75,76.8,62.05500000000001,Adet eşiği sağlandı
+makine_urun,M07,U05,C4,2,22,95.5,24.5,113.80000000000001,91.3375,Adet eşiği sağlandı
+makine_urun,M07,U05,C3,3,15,117.0,44.5,144.0,103.665,Adet eşiği sağlandı
+makine_urun,M07,U05,C1,,0,,,,,Veri yok
+makine_urun,M08,U05,C2,1,5,61.0,32.0,85.2,61.59000000000001,Adet eşiği sağlandı
+makine_urun,M08,U05,C4,2,18,95.0,33.5,115.6,83.35000000000001,Adet eşiği sağlandı
+makine_urun,M08,U05,C1,3,26,91.5,23.25,123.5,88.8,Adet eşiği sağlandı
+makine_urun,M08,U05,C3,4,15,116.0,53.0,143.2,101.885,Adet eşiği sağlandı
+makine_urun,M03,U06,C2,1,15,85.0,13.5,98.4,82.91000000000001,Adet eşiği sağlandı
+makine_urun,M03,U06,C1,2,12,93.5,27.25,132.2,94.41499999999999,Adet eşiği sağlandı
+makine_urun,M03,U06,C3,3,18,121.5,52.0,162.5,111.54750000000001,Adet eşiği sağlandı
+makine_urun,M03,U06,C4,,0,,,,,Veri yok
+makine_urun,M05,U06,C2,1,15,87.0,12.0,107.6,87.76000000000002,Adet eşiği sağlandı
+makine_urun,M05,U06,C1,2,18,98.5,29.25,123.30000000000001,96.34,Adet eşiği sağlandı
+makine_urun,M05,U06,C4,3,15,121.0,32.0,140.2,114.49000000000001,Adet eşiği sağlandı
+makine_urun,M05,U06,C3,,0,,,,,Veri yok
+makine_urun,M07,U06,C2,1,15,78.0,20.0,100.19999999999999,77.72500000000001,Adet eşiği sağlandı
+makine_urun,M07,U06,C1,2,15,115.0,29.5,144.4,109.825,Adet eşiği sağlandı
+makine_urun,M07,U06,C4,3,18,130.0,41.5,161.3,119.66,Adet eşiği sağlandı
+makine_urun,M07,U06,C3,,0,,,,,Veri yok
+makine_urun,M01,U07,C1,1,3,56.0,7.0,60.0,53.98500000000001,Adet eşiği sağlandı
+makine_urun,M01,U07,C2,2,15,56.0,22.5,76.8,55.73,Adet eşiği sağlandı
+makine_urun,M01,U07,C4,3,12,79.0,24.5,100.4,76.01750000000001,Adet eşiği sağlandı
+makine_urun,M01,U07,C3,4,26,84.0,55.25,142.0,81.45,Adet eşiği sağlandı
+makine_urun,M04,U07,C2,1,8,66.0,12.75,75.9,61.83,Adet eşiği sağlandı
+makine_urun,M04,U07,C1,2,3,79.0,25.0,91.0,70.075,Adet eşiği sağlandı
+makine_urun,M04,U07,C3,,0,,,,,Veri yok
+makine_urun,M04,U07,C4,,0,,,,,Veri yok
+makine_urun,M06,U07,C2,1,5,51.0,3.0,56.0,51.17,Adet eşiği sağlandı
+makine_urun,M06,U07,C1,2,5,65.0,50.0,91.2,56.67,Adet eşiği sağlandı
+makine_urun,M06,U07,C3,3,22,96.5,48.75,149.60000000000002,89.885,Adet eşiği sağlandı
+makine_urun,M06,U07,C4,4,4,97.0,12.25,104.6,91.94000000000001,Adet eşiği sağlandı
+makine_urun,M02,U08,C2,1,5,67.0,18.0,81.4,68.32,Adet eşiği sağlandı
+makine_urun,M02,U08,C1,2,15,90.0,41.0,123.0,74.27,Adet eşiği sağlandı
+makine_urun,M02,U08,C3,3,5,90.0,8.0,99.4,86.5,Adet eşiği sağlandı
+makine_urun,M02,U08,C4,,0,,,,,Veri yok
+makine_urun,M05,U08,C2,1,8,77.5,16.75,87.3,74.43,Adet eşiği sağlandı
+makine_urun,M05,U08,C1,2,4,91.0,37.75,118.60000000000001,87.895,Adet eşiği sağlandı
+makine_urun,M05,U08,C4,3,18,98.5,30.5,130.3,95.47000000000001,Adet eşiği sağlandı
+makine_urun,M05,U08,C3,4,26,113.0,44.0,145.0,99.0,Adet eşiği sağlandı
+makine_urun,M07,U08,C2,1,18,67.0,21.75,84.9,62.852500000000006,Adet eşiği sağlandı
+makine_urun,M07,U08,C1,2,8,88.5,36.25,112.89999999999999,79.4425,Adet eşiği sağlandı
+makine_urun,M07,U08,C4,3,12,92.5,23.0,100.6,81.4,Adet eşiği sağlandı
+makine_urun,M07,U08,C3,4,12,111.5,32.25,127.80000000000001,95.98500000000001,Adet eşiği sağlandı
+makine_urun,M03,U09,C2,1,12,39.5,16.0,54.900000000000006,33.795,Adet eşiği sağlandı
+makine_urun,M03,U09,C4,2,12,58.0,59.5,103.9,60.28750000000001,Adet eşiği sağlandı
+makine_urun,M03,U09,C1,3,15,68.0,40.0,102.6,67.765,Adet eşiği sağlandı
+makine_urun,M03,U09,C3,4,15,76.0,18.0,82.8,67.97,Adet eşiği sağlandı
+makine_urun,M05,U09,C2,1,3,45.0,9.5,50.6,42.395,Adet eşiği sağlandı
+makine_urun,M05,U09,C4,2,5,79.0,36.0,96.2,67.52000000000001,Adet eşiği sağlandı
+makine_urun,M05,U09,C3,3,3,85.0,9.0,93.0,84.57000000000001,Adet eşiği sağlandı
+makine_urun,M05,U09,C1,,0,,,,,Veri yok
+makine_urun,M08,U09,C2,1,4,36.5,18.25,45.7,34.0075,Adet eşiği sağlandı
+makine_urun,M08,U09,C1,2,3,85.0,18.5,89.8,75.31,Adet eşiği sağlandı
+makine_urun,M08,U09,C4,3,15,84.0,20.0,103.8,81.245,Adet eşiği sağlandı
+makine_urun,M08,U09,C3,,0,,,,,Veri yok
+makine_urun,M04,U10,C2,1,22,84.5,19.0,103.9,87.0875,Adet eşiği sağlandı
+makine_urun,M04,U10,C1,2,22,86.5,32.75,129.70000000000002,90.545,Adet eşiği sağlandı
+makine_urun,M04,U10,C3,3,22,123.5,49.5,156.3,107.91000000000001,Adet eşiği sağlandı
+makine_urun,M04,U10,C4,4,15,124.0,26.5,138.4,113.66499999999999,Adet eşiği sağlandı
+makine_urun,M06,U10,C2,1,26,83.0,13.5,98.0,83.6875,Adet eşiği sağlandı
+makine_urun,M06,U10,C1,2,8,102.0,34.75,133.4,99.14750000000001,Adet eşiği sağlandı
+makine_urun,M06,U10,C3,3,12,107.5,26.5,132.6,107.64750000000001,Adet eşiği sağlandı
+makine_urun,M06,U10,C4,,0,,,,,Veri yok
+makine_urun,M08,U10,C2,1,12,82.0,16.25,99.2,81.3725,Adet eşiği sağlandı
+makine_urun,M08,U10,C3,2,4,106.5,42.75,126.2,94.56500000000001,Adet eşiği sağlandı
+makine_urun,M08,U10,C4,3,26,102.0,42.25,142.5,103.11250000000001,Adet eşiği sağlandı
+makine_urun,M08,U10,C1,4,18,111.5,34.75,151.0,110.25750000000001,Adet eşiği sağlandı

@@ -1,11 +1,11 @@
 {
   "kaynaklar": {
-    "MAKINE_KODU_bazli_analiz_ciktilari_31102026\\MAKINE_KODU_bazli_tam_analiz_ve_karar_tablosu.csv": "6c713a0e576dfdaf97e2835d88c66ba04e79275bde5414c0e02675921cd50e02",
-    "MAKINE_KODU_bazli_analiz_ciktilari_31102026\\MAKINE_KODU_bazli_uzun_format_veri.csv": "41a040ab3fb4f7047f4e9471886ce6f450aba48aac30cc6f656872f4f955a04f",
-    "URUN_KODU_bazli_analiz_ciktilari_31102026\\URUN_KODU_bazli_tam_analiz_ve_karar_tablosu.csv": "d4ff998f09c5d0640576da7b6e0abfb9bd38272480c0e70fa29b6a07c4bb96dd",
-    "URUN_KODU_bazli_analiz_ciktilari_31102026\\URUN_KODU_bazli_uzun_format_veri.csv": "4bcccc8cfd02941ddac5c6814e352be71ccbe6e73f66e57cee65ba204fd0311a",
-    "MAKINE_KODU_URUN_KODU_bazli_analiz_ciktilari_31102026\\MAKINE_KODU_URUN_KODU_bazli_tam_analiz_ve_karar_tablosu.csv": "d85278c34a51c568dfa24653addb4c3017446db28af3fd7c294303e7a700617b",
-    "MAKINE_KODU_URUN_KODU_bazli_analiz_ciktilari_31102026\\MAKINE_KODU_URUN_KODU_bazli_uzun_format_veri.csv": "aeee85ad0af1cb1fb01ff2ab470a6acbc226fea09279c7c184b6baf4d04a332a"
+    "arsiv/referanslar/MAKINE_KODU_bazli_analiz_ciktilari_31102026/MAKINE_KODU_bazli_tam_analiz_ve_karar_tablosu.csv": "6c713a0e576dfdaf97e2835d88c66ba04e79275bde5414c0e02675921cd50e02",
+    "arsiv/referanslar/MAKINE_KODU_bazli_analiz_ciktilari_31102026/MAKINE_KODU_bazli_uzun_format_veri.csv": "41a040ab3fb4f7047f4e9471886ce6f450aba48aac30cc6f656872f4f955a04f",
+    "arsiv/referanslar/URUN_KODU_bazli_analiz_ciktilari_31102026/URUN_KODU_bazli_tam_analiz_ve_karar_tablosu.csv": "d4ff998f09c5d0640576da7b6e0abfb9bd38272480c0e70fa29b6a07c4bb96dd",
+    "arsiv/referanslar/URUN_KODU_bazli_analiz_ciktilari_31102026/URUN_KODU_bazli_uzun_format_veri.csv": "4bcccc8cfd02941ddac5c6814e352be71ccbe6e73f66e57cee65ba204fd0311a",
+    "arsiv/referanslar/MAKINE_KODU_URUN_KODU_bazli_analiz_ciktilari_31102026/MAKINE_KODU_URUN_KODU_bazli_tam_analiz_ve_karar_tablosu.csv": "d85278c34a51c568dfa24653addb4c3017446db28af3fd7c294303e7a700617b",
+    "arsiv/referanslar/MAKINE_KODU_URUN_KODU_bazli_analiz_ciktilari_31102026/MAKINE_KODU_URUN_KODU_bazli_uzun_format_veri.csv": "aeee85ad0af1cb1fb01ff2ab470a6acbc226fea09279c7c184b6baf4d04a332a"
   },
   "olcum": 1456,
   "mutabakat": "Üç düzeyde çokluklarıyla eşleşti",

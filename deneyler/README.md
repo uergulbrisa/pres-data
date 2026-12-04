@@ -1,6 +1,6 @@
 # Birikimli analiz deneyleri
 
-Çalışma ilkeleri ve kullanıcı beklentileri: [Proje notları](../ANALIZ_PROJE_NOTLARI.md).
+Çalışma ilkeleri ve kullanıcı beklentileri: [Proje notları](../belgeler/ANALIZ_PROJE_NOTLARI.md).
 
 | Deney | Soru | Çıktı | Yöntem |
 |---|---|---|---|

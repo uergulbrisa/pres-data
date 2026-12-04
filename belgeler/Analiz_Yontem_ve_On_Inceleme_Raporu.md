@@ -73,7 +73,7 @@ Dört kategorinin de gözlendiği yalnızca 16 çift vardır. Bu ortak alt küme
 
 ### Görsel keşif özeti
 
-![Kategori dağılımları, seviye–yayılım ilişkisi ve veri kapsamı](rapor_calisma/kesif_ozeti.png)
+![Kategori dağılımları, seviye–yayılım ilişkisi ve veri kapsamı](kesif_ozeti.png)
 
 Soldaki ECDF, ölçümlerin belirli bir eşik altında kalan payını gösterir; histogram kutu genişliğine bağlı değildir. Ortada her nokta bir makine–ürün–kategori özetidir: sol alt bölge düşük medyan ve düşük IQR anlamına gelir. Sağdaki tabloda 0, **listeden elde edilen ölçüm sayısının sıfır olduğunu** gösterir; ölçüm değerinin sıfır olduğunu veya kategorinin teknik olarak uygulanabilir olduğunu söylemez. Eksik hücre ve boş liste bu grafikte aynı sayımla gösterilir, veri kalite raporunda ayrılır.
 
