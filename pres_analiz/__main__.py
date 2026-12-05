@@ -3,6 +3,7 @@
 import argparse
 
 from . import ORNEK_CSV, analizi_calistir
+from .ayarlar import CSV_SUTUNLARI
 
 
 def main():
@@ -12,8 +13,11 @@ def main():
     parser.add_argument("--cikti", default="analiz_ciktilari", help="Çalıştırmaların yazılacağı klasör")
     parser.add_argument("--ayirac", default=",", help="CSV sütun ayracı")
     parser.add_argument("--grafiksiz", action="store_true", help="Yalnız tablo ve rapor üret")
+    parser.add_argument("--saha", action="store_true", help="ayarlar.py içindeki beş CSV başlığını kullan")
     args = parser.parse_args()
     ayarlar = dict(cikti_koku=args.cikti, ayirac=args.ayirac)
+    if args.saha:
+        ayarlar["sutunlar"] = CSV_SUTUNLARI
     analizi_calistir(args.csv, **ayarlar, grafik=not args.grafiksiz, referans_csv=args.referans)
 
 

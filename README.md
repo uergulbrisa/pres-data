@@ -24,6 +24,14 @@ python -m pres_analiz "veri/vardiya_02.csv" --referans "veri/vardiya_01.csv"
 
 `--grafiksiz` grafik üretimini kapatır. `--ayirac ";"` noktalı virgülle ayrılan dosyaları okur. Etkileşimli kullanım için aynı ortama `jupyterlab` kurup depo kökünde [best.ipynb](best.ipynb) dosyasını açın. `CSV_DOSYA_ADI` alanına yolu yazıp tüm hücreleri çalıştırın. Eski `python best.py` komutu da aynı analizi açar.
 
+## Tarihli saha CSV’si
+
+[pres_analiz/ayarlar.py](pres_analiz/ayarlar.py) dosyasındaki `CSV_SUTUNLARI` sözlüğünde sağdaki beş değeri CSV başlıklarınıza göre düzenleyin. Sütun sırası serbesttir. Her satır bir makine, ürün ve kategori için bir ölçüm içerir. Tarih ham ölçüm ve kalite tablolarında kaynak biçiminde saklanır. Veri gelmeyen günler için satır eklenmez.
+
+```sh
+python -m pres_analiz "veri/uretim.csv" --saha
+```
+
 ## Girdi sözleşmesi
 
 - **Saha biçimi** her satırda bir ölçüm taşır. Başlıklar `MAKINE_KODU,URUN_KODU,C,D` şeklindedir. Örnek satır `M01,U04,C2,12.5`. Kategoriler C1–C4, D sonlu bir sayıdır. Eksik D kalite kaydına geçer.

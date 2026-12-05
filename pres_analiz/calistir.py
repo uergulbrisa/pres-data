@@ -34,6 +34,7 @@ def analizi_calistir(
     maksimum=None,
     excel=True,
     referans_csv=None,
+    sutunlar=None,
 ):
     kaynak = Path(csv_dosya_adi).expanduser().resolve()
     if not kaynak.is_file():
@@ -57,6 +58,7 @@ def analizi_calistir(
             makine_sutunu=makine_sutunu,
             urun_sutunu=urun_sutunu,
             hedef_sutun=hedef_sutun,
+            sutunlar=sutunlar,
             minimum=minimum,
             katsayi=katsayi,
             tolerans=tolerans,
@@ -92,7 +94,7 @@ def analizi_calistir(
     kaydet()
     try:
         veri = veriyi_hazirla(
-            cikti / "kaynak.csv", cikti, makine_sutunu, urun_sutunu, hedef_sutun, ayirac, kodlama
+            cikti / "kaynak.csv", cikti, makine_sutunu, urun_sutunu, hedef_sutun, ayirac, kodlama, sutunlar
         )
         tablolar = karsilastirmalari_hazirla(veri, minimum, katsayi, tolerans)
         if referans_csv is not None:
@@ -109,6 +111,7 @@ def analizi_calistir(
                 kodlama,
                 grafik=False,
                 excel=False,
+                sutunlar=sutunlar,
             )
             meta["referans"] = dict(
                 calisma=referans["cikti_klasoru"].name,

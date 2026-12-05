@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -23,12 +24,98 @@ def _markdown_tablo(df, kolonlar, maksimum=None):
     )
 
 
+def _olcum_gunu(ham):
+    # Tarih bölümü kaynakta yazılan yerel takvim günüdür.
+    ham = str(ham).strip().split("T", 1)[0].split(" ", 1)[0]
+    try:
+        if "." in ham:
+            gun, ay, yil = ham.split(".")
+            if len(yil) == 4:
+                return date(int(yil), int(ay), int(gun))
+        return date.fromisoformat(ham)
+    except ValueError:
+        return None
+
+
+def _zaman_kapsami(uzun):
+    if "tarih" not in uzun:
+        return ["Kaynakta tarih alanı yok. Yorumlar ölçümlerin düzeyini ve yayılımını kapsar."], None
+    tarihler = uzun.tarih.map(_olcum_gunu)
+    gunler = sorted(set(tarihler.dropna()))
+    mesajlar = []
+    if gunler:
+        mesajlar.append(f"{gunler[0]:%d.%m.%Y} ile {gunler[-1]:%d.%m.%Y} arasında "
+                        f"{len(gunler)} ayrı günde ölçüm var.")
+        if len(gunler) > 1:
+            once, sonra = max(zip(gunler, gunler[1:]), key=lambda c: c[1] - c[0])
+            bos = (sonra - once).days - 1
+            if bos:
+                mesajlar.append(f"En uzun kayıt boşluğu {once:%d.%m.%Y} ile {sonra:%d.%m.%Y} "
+                                f"arasındaki {bos} tam gün. Bu dönemde ölçümün nasıl değiştiği bilinmiyor.")
+        else:
+            mesajlar.append("Tek günlük gözlem, günler arası kararlılığı değerlendirmek için yetersiz.")
+    if tarihler.isna().any():
+        mesajlar.append(f"{tarihler.isna().sum()} ölçümün tarihi boş veya okunamadı. "
+                        "Gün hesapları yalnızca okunabilen tarihlere dayanıyor.")
+    gun_kumeleri = uzun.assign(gun=tarihler).groupby(["makine", "urun", "kategori"]).gun.agg(
+        lambda g: set(g.dropna())
+    ).to_dict()
+    return mesajlar, gun_kumeleri
+
+
+def _karar_ozeti(veri, siralar, minimum):
+    zaman, gunler = _zaman_kapsami(veri["uzun"])
+    ciftler = siralar[siralar.duzey == "makine_urun"]
+    satirlar = []
+    for (makine, urun), grup in ciftler.groupby(["makine", "urun"]):
+        uygun = grup.dropna(subset=["sira"])
+        liderler = uygun[uygun.sira == 1]
+        if len(uygun) < 2:
+            yorum = f"Karşılaştırma için en az iki kategoride {minimum}’er ölçüm gerekiyor."
+        elif len(liderler) > 1:
+            yorum = "İlk sırayı " + ", ".join(liderler.kategori) + " paylaşıyor."
+        else:
+            lider = liderler.iloc[0]
+            dar = uygun[uygun.iqr == uygun.iqr.min()]
+            dusuk = uygun[uygun.medyan == uygun.medyan.min()]
+            yorum = (f"{lider.kategori} skorla ilk sırada ({int(lider.adet)} ölçüm). "
+                     f"Tipik değer {lider.medyan:.4g}, orta %50’nin genişliği {lider.iqr:.4g}. ")
+            if lider.kategori in set(dar.kategori) and lider.kategori in set(dusuk.kategori):
+                yorum += "Hem tipik değer hem yayılım bu grupta en düşük düzeyde."
+            else:
+                yorum += (f"En düşük tipik değer {', '.join(dusuk.kategori)} ({dusuk.medyan.min():.4g}), "
+                          f"en dar yayılım {', '.join(dar.kategori)} ({dar.iqr.min():.4g}).")
+        satir = {"Makine": makine, "Ürün": urun, "Eşiği geçen kategoriler": len(uygun), "Yorum": yorum}
+        if gunler is not None and len(uygun) >= 2:
+            ortak = set.intersection(*(gunler.get((makine, urun, k), set()) for k in uygun.kategori))
+            satir["Ortak ölçüm günü"] = len(ortak)
+        satirlar.append(satir)
+    tablo = pd.DataFrame(satirlar)
+    sayi = sum(r["Eşiği geçen kategoriler"] >= 2 for r in satirlar)
+    lines = ["## Sonuçları nasıl yorumlamalı?", "",
+             f"{len(satirlar)} makine–ürün çiftinin {sayi} tanesinde en az iki kategori karşılaştırılabildi. "
+             f"Her kategori için alt sınır {minimum} sayısal ölçüm.", "",
+             "Tipik değer medyandır. Yayılım, ölçümlerin ortadaki yarısının kapladığı aralıktır. "
+             "Düşük medyan ve dar yayılım birlikte tercih edilir. Skor sırası ile bu iki ölçüyü yan yana okuyun.",
+             "", *zaman, ""]
+    if gunler is not None:
+        lines.extend(["Ortak ölçüm günü, sıralanan kategorilerin tümünün aynı makine ve üründe ölçüldüğü "
+                      "günleri sayar. Sıfırsa dönem farkı kategori karşılaştırmasını etkilemiş olabilir. "
+                      "Skorlar tüm ölçümleri kullanır.", ""])
+    if satirlar:
+        lines.extend([_markdown_tablo(tablo, list(tablo.columns)), ""])
+    return lines
+
+
 def raporu_yaz(veri, tablolar, cikti, minimum, katsayi):
     p = Path(cikti)
     lines = [
         "# Ürün–makine–C sıralaması",
         "",
         f"Kaynak: `{p.name}`. {veri['kaynak_satir_sayisi']} kaynak satırı; {len(veri['uzun'])} sayısal ölçüm.",
+        "",
+        *_karar_ozeti(veri, tablolar["kategori_siralamasi"], minimum),
+        "## Sıralama yöntemi",
         "",
         "**EN İYİ = EN DÜŞÜK SKOR. EN KÖTÜ = EN YÜKSEK SKOR. Sıra 1 en düşük skora aittir.** "
         "Skor bir istatistiksel güven veya zaman içi kararlılık ölçüsü değildir. Makine/parti/ayar etkileri nedensel olarak ayrılmamıştır.",

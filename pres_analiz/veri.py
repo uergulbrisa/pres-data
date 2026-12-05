@@ -136,7 +136,8 @@ def _kolon_sec(df, istenen, adaylar, rol):
 
 
 def veriyi_hazirla(
-    csv_yolu, cikti, makine_sutunu=None, urun_sutunu=None, hedef_sutun=None, ayirac=",", kodlama="utf-8-sig"
+    csv_yolu, cikti, makine_sutunu=None, urun_sutunu=None, hedef_sutun=None, ayirac=",", kodlama="utf-8-sig",
+    sutunlar=None,
 ):
     with open(csv_yolu, encoding=kodlama, newline="") as f:
         okuyucu = csv.reader(f, delimiter=ayirac)
@@ -148,10 +149,23 @@ def veriyi_hazirla(
         for satir, values in enumerate(okuyucu, 2):
             if len(values) != len(header):
                 raise ValueError(f"CSV kayıt {satir}: sütun sayısı başlıkla uyuşmuyor.")
+    secilen = None
+    if sutunlar is not None:
+        roller = {"tarih", "makine", "urun", "kategori", "olcum"}
+        if not isinstance(sutunlar, dict) or set(sutunlar) != roller:
+            raise ValueError("Sütun ayarlarında tarih, makine, urun, kategori ve olcum tanımlanmalı.")
+        if any(not isinstance(ad, str) or not ad.strip() for ad in sutunlar.values()):
+            raise ValueError("Her alan için bir CSV sütun adı yazılmalı.")
+        secilen = set(sutunlar.values())
+        if len(secilen) != len(roller):
+            raise ValueError("Her alan farklı bir CSV sütununa eşlenmeli.")
+        eksik = secilen.difference(header)
+        if eksik:
+            raise ValueError(f"CSV başlığında bulunamayan sütunlar: {', '.join(sorted(eksik))}")
+        makine_sutunu, urun_sutunu = sutunlar["makine"], sutunlar["urun"]
     df = pd.read_csv(
-        csv_yolu, sep=ayirac, encoding=kodlama, dtype=str, keep_default_na=False, na_filter=False
+        csv_yolu, sep=ayirac, encoding=kodlama, names=header, header=0, usecols=secilen, dtype=str, keep_default_na=False, na_filter=False
     )
-    df.columns = header
     if df.empty:
         raise ValueError("CSV hiç veri satırı içermiyor.")
     m = _kolon_sec(df, makine_sutunu, ["MAKINE_KODU", "BUILDING_MACHINE", "makine", "a"], "Makine")
@@ -166,7 +180,7 @@ def veriyi_hazirla(
     if not hedefler or len(set(hedefler)) != len(hedefler) or any(x not in df for x in hedefler):
         raise ValueError("HEDEF_SUTUN var olan, yinelenmeyen kolonlardan oluşmalı.")
     katmap = {}
-    for c in df.columns:
+    for c in ([] if sutunlar else df.columns):
         kat = (
             c[len("tum_degerler_") :]
             if c.startswith("tum_degerler_")
@@ -176,10 +190,15 @@ def veriyi_hazirla(
             if not kat or kat in katmap:
                 raise ValueError(f"Boş veya yinelenen kategori eşlemesi: {kat!r}")
             katmap[kat] = c
-    saha = {"C", "D"}.issubset(df.columns)
+    kategori_col, olcum_col = (sutunlar["kategori"], sutunlar["olcum"]) if sutunlar else ("C", "D")
+    saha = {kategori_col, olcum_col}.issubset(df.columns)
     if saha and katmap:
         raise ValueError("C/D ve liste sütunları aynı CSV içinde birlikte kullanılamaz.")
-    if saha:
+    if sutunlar:
+        kategoriler = sorted(set(df[kategori_col].str.strip()) - {""})
+        if len(kategoriler) > 4:
+            raise ValueError(f"CSV dört kategoriden fazlasını içeriyor: {kategoriler}")
+    elif saha:
         kategoriler = ["C1", "C2", "C3", "C4"]
     elif katmap:
         kategoriler = sorted(katmap)
@@ -189,17 +208,19 @@ def veriyi_hazirla(
     for idx, row in df.iterrows():
         makine, urun = row[m].strip(), row[u].strip()
         temel = dict(makine=makine, urun=urun, kaynak_kayit_no=int(idx) + 2)
+        if sutunlar:
+            temel["tarih"] = row[sutunlar["tarih"]]
         if not makine or not urun or makine.lower() in EKSIK_METINLER or urun.lower() in EKSIK_METINLER:
             hatalar.append(dict(**temel, kategori="", ham_hucre="", hata="Makine/ürün kimliği eksik."))
         grup = {f"grup_{i}": row[h].strip() for i, h in enumerate(hedefler)}
         kapsam.append(dict(makine=makine, urun=urun, **grup))
-        hucreler = [(row["C"].strip(), "D")] if saha else katmap.items()
+        hucreler = [(row[kategori_col].strip(), olcum_col)] if saha else katmap.items()
         for kat, col in hucreler:
             ham = row[col]
             try:
                 if saha:
                     if kat not in kategoriler:
-                        raise ValueError(f"C kategorisi C1–C4 olmalı: {kat!r}")
+                        raise ValueError(f"Geçersiz kategori: {kat!r}. Beklenen: {kategoriler}")
                     deger = _sayisal_eleman(ham)
                     parsed = listeyi_ayristir([deger] if deger is not None else "")
                 else:
@@ -207,7 +228,7 @@ def veriyi_hazirla(
             except (ValueError, TypeError, OverflowError, RecursionError) as e:
                 hatalar.append(dict(**temel, kategori=kat, ham_hucre=ham, hata=str(e)))
                 continue
-            aday_adetler = [c for c in [f"adet_{kat}", f"{kat}_adet"] if c in df]
+            aday_adetler = [c for c in [f"adet_{kat}", f"{kat}_adet"] if not sutunlar and c in df]
             if len(aday_adetler) > 1:
                 raise ValueError(f"{kat} için birden fazla adet sütunu bulundu.")
             adet_ham = row[aday_adetler[0]] if aday_adetler else ""
@@ -245,6 +266,8 @@ def veriyi_hazirla(
             f"{len(hatalar)} hücre/kimlik hatası. Sıralama yapılmadı. Bkz. {cikti / 'okuma_hatalari.csv'}"
         )
     kolonlar = ["makine", "urun", "kaynak_kayit_no"] + list(grup) + ["kategori", "deger", "liste_konumu"]
+    if sutunlar:
+        kolonlar.append("tarih")
     uzun = pd.DataFrame(gozlemler, columns=kolonlar)
     kalite = pd.DataFrame(kalite)
     if not uzun.empty:
