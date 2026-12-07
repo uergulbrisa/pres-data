@@ -5,6 +5,7 @@ const roles = {makine:"Makine kodu", urun:"Ürün kodu", kategori:"Kategori", ol
 const metrics = {medyan:"Medyan", iqr:"Yayılım (IQR)", istikrar_skoru:"Skor", adet:"Ölçüm adedi"};
 const number = new Intl.NumberFormat("tr-TR",{maximumSignificantDigits:6});
 const fmt = v => v == null ? "—" : number.format(v);
+let decisionType="";
 let data, page="overview", metric="medyan", revision=0, separator=",", busy=false;
 function node(tag, text, cls) {
   const e=document.createElement(tag);
@@ -77,18 +78,32 @@ function chart(rows) {
   e.append(bars);return e;
 }
 function decisionCard(rows,full) {
-  const e=card("Kategori kararları");
+  const visible=full
+    ? rows.filter(r=>!decisionType || r.Karar===decisionType)
+    : rows.filter(r=>r.Karar==="Kontrollü dene");
+  const e=card(full ? "Kategori kararları" : "Kontrollü dene ("+fmt(visible.length)+")");
   if(full) {
+    const label=node("label","Karar türü"), select=node("select");
+    select.id="decision-type";
+    options(select,[["","Tüm kararlar"],...["Kontrollü dene","Karşılaştırmalı ölç","Seçimi ertele"].map(v=>[v,v])]);
+    select.value=decisionType;
+    select.onchange=()=>{
+      decisionType=select.value;
+      render();
+      $("decision-type").focus();
+    };
+    label.append(select);
+    e.firstChild.append(label);
     e.append(node("p","Her karar ilgili makine ve üründeki tüm uygun kategorileri karşılaştırır. Kategori filtresi deneme adayını seçer."));
-    e.append(table(["Makine","Ürün","Karar","Deneme adayı","Gerekçe"],rows.map(r=>[r.Makine,r["Ürün"],r.Karar,r["Deneme adayı"]||"—",r["Gerekçe"]])));
+    e.append(table(["Makine","Ürün","Karar","Deneme adayı","Gerekçe"],visible.map(r=>[r.Makine,r["Ürün"],r.Karar,r["Deneme adayı"]||"—",r["Gerekçe"]])));
   } else {
-    for(const r of rows.slice(0,3)){
+    for(const r of visible){
       const box=node("div",null,"decision");
-      box.append(node("span",r.Karar,"pill"+(r.Karar==="Kontrollü dene"?"":" neutral")),
+      box.append(node("span",r["Önerilen kategori"],"pill"),
         node("strong",r.Makine+" / "+r["Ürün"]),node("p",r["Gerekçe"]));e.append(box);
     }
-    if(!rows.length)e.append(node("p","Bu filtreye uyan karar yok."));
-    const more=node("button","Tüm kararları gör →","link");more.onclick=()=>changePage("decisions");e.append(more);
+    if(!visible.length)e.append(node("p","Bu seçimde kontrollü deneme önerisi yok."));
+    const more=node("button","Tüm kararları gör →","link");more.onclick=()=>{decisionType="";changePage("decisions");};e.append(more);
   }return e;
 }
 const graphNames=["Genel ölçüm dağılımı","Kapsam, medyan ve skor","Kategori birincilikleri","Grup medyanları","Skor dağılımı ve farklar","Birikimli ölçüm dağılımı"];
@@ -128,6 +143,7 @@ function render() {
 }
 function load(result) {
   data=result;
+  decisionType="";
   $("source").textContent=(data.kimlik==="ornek"?"Örnek veri":"Yüklenen dosya")+"　·　"+data.kaynak;
   ["machine","product","category"].forEach(id=>$(id).value="");
   updateFilters();changePage("overview");
@@ -173,5 +189,5 @@ $("dialog").oncancel=e=>{if(busy)e.preventDefault();};
 $("csv").onchange=$("sep").onchange=inspect;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>changePage(b.dataset.page));
 for(const id of ["machine","product","category"])$(id).onchange=()=>{updateFilters();render();};
-$("reset").onclick=()=>{for(const id of ["machine","product","category"])$(id).value="";updateFilters();render();};
+$("reset").onclick=()=>{decisionType="";for(const id of ["machine","product","category"])$(id).value="";updateFilters();render();};
 fetch("/api/ornek").then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{if(!data)load(r);}).catch(()=>{$("source").textContent="Örnek veri yüklenemedi. Kendi CSV dosyanızı yükleyebilirsiniz.";});
