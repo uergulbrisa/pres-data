@@ -4,7 +4,7 @@
 
 ## Ana bulgu
 
-**U10 için C2’nin rolü makineye göre değişiyor. M04’te C1’e yakın tipik değerlerle daha dar bir dağılım sağlarken, M06 ve M08’de hem tipik değer hem yayılım bakımından C1’den daha düşük sonuçlar gösteriyor.** Aynı ürün için “hangi kategori iyi?” sorusunun yanında “hangi makinede, dağılımın hangi bölgesinde iyi?” sorusu da gerekli.
+**U10 için C2’nin rolü makineye göre değişiyor. M04’te C1’e yakın bir medyanla daha dar bir dağılım sağlarken, M06 ve M08’de hem medyan hem IQR bakımından C1’den daha düşük sonuçlar gösteriyor.** Aynı ürün için “hangi kategori iyi?” sorusunun yanında “hangi makinede, dağılımın hangi bölgesinde iyi?” sorusu da gerekli.
 
 Bu rapordaki “daha düşük” ifadesi ölçüm değerini anlatır. Operasyonel olarak daha iyi sayılabilmesi, düşük değerin gerçekten amaç olduğunun ve diğer üretim koşullarının uygunluğunun doğrulanmasına bağlıdır. Kategori ataması, zaman ve parti kimlikleri bilinmediğinden çıkarımlar gözlenen dağılımlara ilişkindir.
 
@@ -74,7 +74,7 @@ C1 medyanı 86,5, C2 medyanı 84,5: fark yalnız **−2**. Buna karşılık IQR 
 
 Ancak C2 bütün ölçümleri aşağı kaydırmıyor. P10, C1’de 60,2 iken C2’de 76,2: alt tarafta **+16** fark var. Merkezler yakınken C1 hem daha düşük hem daha yüksek uçlara yayılıyor. A oranı yalnız **%52,5**. Yani tek tek değerlerin sıralanışında güçlü bir düşük-seviye üstünlüğü yok; buna rağmen yüksek değerler tarafında ve yayılımda önemli betimsel fark var.
 
-**Açıklanabilir çıkarım:** “U10, M04’te C2 altında C1’e yakın tipik ölçümler gösteriyor; fakat dağılımı daha dar ve yüksek ölçüm tarafı daha sınırlı. Amaç nadir çok düşük ölçümler elde etmekse C1’in de avantajlı alt değerleri var; amaç yüksek değerleri azaltmaksa C2 daha güçlü aday.”
+**Açıklanabilir çıkarım:** “U10, M04’te C2 altında C1’e yakın bir medyan gösteriyor; fakat dağılımı daha dar ve yüksek ölçüm tarafı daha sınırlı. Amaç nadir çok düşük ölçümler elde etmekse C1’in de avantajlı alt değerleri var; amaç yüksek değerleri azaltmaksa C2 daha güçlü aday.”
 
 C1 medyanının tek ölçüm çıkarma aralığı 85–88, C2’ninki 83–86’dır. Bu aralıkların örtüşmesi tek başına anlamlılık testi değildir; küçük olan 2 birimlik medyan farkının tek kayıt etkisine duyarlı olduğunu gösterir.
 
@@ -84,7 +84,7 @@ C3 için medyan 123,5 ama ortalama 112,41’dir. Listedeki 11 gibi çok düşük
 
 C2’nin C1’e göre medyan farkı **−19**, IQR’si **%61,2 daha dar**, P90 farkı **−35,4**. A oranı **%72,8**. C3’e göre medyan farkı **−24,5**, IQR’si **%49,1 daha dar** ve A oranı **%87,3**.
 
-**Açıklanabilir çıkarım:** “U10, M06’da C2 altında yalnız daha az yayılmıyor; gözlenen tipik ölçüm düzeyi de C1 ve C3’e göre belirgin biçimde aşağıda. Bu makinede C2’nin avantajı dağılım genişliğinin yanında seviye farkı da içeriyor.”
+**Açıklanabilir çıkarım:** “U10, M06’da C2 altında yalnız daha az yayılmıyor; medyanı de C1 ve C3’e göre belirgin biçimde aşağıda. Bu makinede C2’nin avantajı dağılım genişliğinin yanında seviye farkı da içeriyor.”
 
 C2’de 26 ölçüm var; tek ölçüm çıkarıldığında medyan 83 olarak kalıyor. C1’de sekiz ölçüm bulunduğundan kıyasın C1 tarafı daha sınırlı destek taşıyor. C4 gözlenmediği için dört kategori arasında tam öneri yapılamaz.
 

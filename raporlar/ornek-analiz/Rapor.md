@@ -41,7 +41,7 @@ Adetler kullanılabilir sayısal ölçümleri sayar. Kaynak adetleri değiştiri
 | C4 | 3 | 376 | 97.000 | 41.250 | 138.000 | 94.000 |
 | C3 | 4 | 320 | 104.000 | 51.000 | 146.000 | 96.730 |
 
-Medyan tipik D düzeyini, IQR ortadaki ölçümlerin yayılımını, P90 üst kuyruğu gösterir. Genel sırada çok ölçülen makine ve ürünlerin ağırlığı daha fazladır. Makine, ürün ve çift sıralamaları kategori_siralamasi.csv içindedir.
+Medyan sıralı ölçümlerin orta değeridir. IQR = Q75 − Q25. P90, 90. yüzdelik değerdir. Genel sırada çok ölçülen makine ve ürünlerin ağırlığı daha fazladır. Makine, ürün ve çift sıralamaları kategori_siralamasi.csv içindedir.
 
 - C1, en az iki uygun kategori bulunan 32 çiftin 1 tanesinde ilk sırayı aldı (eşit birincilikler dahil).
 - C2, en az iki uygun kategori bulunan 32 çiftin 30 tanesinde ilk sırayı aldı (eşit birincilikler dahil).

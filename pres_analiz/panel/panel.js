@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const names = {overview:"Genel bakış", charts:"Grafikler", decisions:"Kategori kararları", files:"Çıktılar"};
 const roles = {makine:"Makine kodu", urun:"Ürün kodu", kategori:"Kategori", olcum:"Ölçüm"};
-const metrics = {medyan:"Medyan", iqr:"Yayılım (IQR)", p90:"Yüksek ölçüm (P90)", istikrar_skoru:"Skor", adet:"Ölçüm adedi"};
+const metrics = {medyan:"Medyan", iqr:"IQR", p90:"P90", istikrar_skoru:"Skor", adet:"Ölçüm adedi"};
 const number = new Intl.NumberFormat("tr-TR",{maximumSignificantDigits:6});
 const fmt = v => v == null ? "—" : number.format(v);
 let decisionType="";
@@ -64,10 +64,10 @@ function chart(rows) {
   select.setAttribute("aria-label","Grafik ölçütü");options(select,Object.entries(metrics)); select.value=metric;
   select.onchange=()=>{metric=select.value;render();};e.firstChild.append(select);
   const descriptions={
-    medyan:"Ölçümler küçükten büyüğe sıralandığında ortadaki değeri gösterir. Daha düşük medyan, daha düşük tipik ölçüm demektir.",
-    iqr:"Ortadaki %50’lik ölçüm grubunun genişliğidir. IQR küçüldükçe bu ölçümler birbirine yaklaşır.",
-    p90:"Ölçümlerin 90. yüzdeliğidir. Medyanları yakın kategorilerde P90 değerini karşılaştırarak yüksek ölçümlerin hangi kategoride daha yukarı çıktığını görebilirsin.",
-    istikrar_skoru:"Ölçüm dağılımını tek sayıda özetler. Düşük skor sıralamada avantaj sağlar. Deneme kararı için medyan ve yayılım da karşılaştırılır.",
+    medyan:"Medyan, sıralı ölçümlerin ortasındaki değerdir. Ölçüm sayısı çiftse ortadaki iki değerin ortalaması alınır.",
+    iqr:"IQR = Q75 − Q25. Ölçümlerin ortadaki %50’sinin kapladığı aralığın genişliğidir.",
+    p90:"P90, ölçümlerin 90. yüzdelik değeridir.",
+    istikrar_skoru:"Ölçüm dağılımını tek sayıda özetler. Düşük skor sıralamada avantaj sağlar. Deneme kararı için medyan ve IQR de karşılaştırılır.",
     adet:"Seçtiğin makine ve ürün kapsamındaki ölçüm sayısını kategori başına gösterir."
   };
   e.append(node("p",descriptions[metric]));

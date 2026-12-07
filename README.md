@@ -44,7 +44,7 @@ Her çalışma sonuçları doğrudan `analiz_ciktilari/` içine yazar ve önceki
 
 Her makine–ürün çifti için `kategori_onerileri.csv` kararını ve gerekçesini gösterir. Aynı karar ilgili çiftin grafiğinde ve Excel’in ilk sayfasında görünür. Ayrıntılı sıralamalar, ham ölçümler, veri kalitesi ve varsa referans karşılaştırması `analiz_tablolari.xlsx` içinde ayrı sayfalardadır. Okuma hatası yaşanırsa ilgili satırlar `okuma_hatalari.csv` içinde listelenir.
 
-Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25 × Q75 + 0,15 × P90** olarak hesaplanır. Medyan tipik D değerini, IQR orta %50’nin genişliğini, P90 yüksek D kuyruğunu açıklar. Eşit skorlu adaylar aynı sırayı paylaşır. Üçten az ölçüm içeren hücreler görünür ve sıra almaz. Genel sonuç üretim karışımından etkilenir. Yayılım, aynı makine–ürün–kategori için gözlenen ölçümlerden hesaplanır.
+Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25 × Q75 + 0,15 × P90** olarak hesaplanır. Medyan sıralı ölçümlerin orta değeridir. IQR = Q75 − Q25. P90, 90. yüzdelik değerdir. Eşit skorlu adaylar aynı sırayı paylaşır. Üçten az ölçüm içeren hücreler görünür ve sıra almaz. Genel sonuç üretim karışımından etkilenir. Yayılım, aynı makine–ürün–kategori için gözlenen ölçümlerden hesaplanır.
 
 ## Depo düzeni
 
@@ -69,4 +69,4 @@ python -m pres_analiz.web
 
 Tarayıcıda `http://127.0.0.1:3000` adresini açın. Panel örnek veriyle açılır. **CSV yükle** düğmesiyle UTF-8 dosyanızı seçin (en çok 32 MB). Sütun ayracını ve dört alanı kontrol edip **Analizi başlat** düğmesine basın. Yerel `ayarlar.py` eşleştirmeleri başlık seçimlerini önceden doldurur.
 
-Genel bakıştaki kategori grafiğinde medyan, yayılım (IQR), yüksek ölçüm (P90), skor veya ölçüm adedini seçebilirsiniz. Grafik makine, ürün ve kategori filtrelerini kullanır. Karar listesindeki kategori filtresi karşılaştırmadan çıkan adayı seçer. Kaynak grafiklerini ve Excel, CSV, Markdown indirmelerini tüm dosya için alabilirsiniz. Her yükleme ayrı bir geçici dizinde işlenir; çıktı bağlantıları yaklaşık dört saat kullanılabilir. Varsayılan sunucu yalnızca yerel bilgisayardan erişilebilir.
+Genel bakıştaki kategori grafiğinde medyan, IQR, P90, skor veya ölçüm adedini seçebilirsiniz. Grafik makine, ürün ve kategori filtrelerini kullanır. Karar listesindeki kategori filtresi karşılaştırmadan çıkan adayı seçer. Kaynak grafiklerini ve Excel, CSV, Markdown indirmelerini tüm dosya için alabilirsiniz. Her yükleme ayrı bir geçici dizinde işlenir; çıktı bağlantıları yaklaşık dört saat kullanılabilir. Varsayılan sunucu yalnızca yerel bilgisayardan erişilebilir.

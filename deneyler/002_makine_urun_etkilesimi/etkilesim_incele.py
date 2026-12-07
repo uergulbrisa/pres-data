@@ -61,7 +61,7 @@ for p in ['U10',product]:
         g=sub[sub.category==c].set_index('machine').reindex(ms)
         for ax,metric in zip(axs,['median','iqr','p90']):
             ax.plot(range(len(ms)),g[metric],marker='o',color=col,label=c)
-    for ax,title in zip(axs,['Tipik seviye: medyan','Merkezdeki yayılım: IQR','Yüksek değerler: P90']):
+    for ax,title in zip(axs,['Medyan','IQR','P90']):
         ax.set_xticks(range(len(ms)),ms); ax.set_title(title);ax.set_ylabel('Ölçüm birimi');ax.grid(alpha=.2)
     axs[0].legend(ncol=2)
     fig.suptitle(f'{p}: kategori profili makineye göre nasıl değişiyor?\nÇizgiler kategori profilini bağlar; makine ekseni zaman veya nicel sıra değildir.',fontsize=13)

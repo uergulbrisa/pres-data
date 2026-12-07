@@ -20,7 +20,7 @@ C2 bu örnekte en düşük skora, en düşük medyana ve en dar orta %50 aralı�
 | Soru | Uygulama |
 |---|---|
 | Belli bir ürün ve makine için hangi C denenmeli? | [Kategori sıralamasında](kategori_siralamasi.csv) önce `duzey=makine_urun`, sonra makine ve ürünü filtrele. Sıra 1 olan adayların ölçüm adedini, medyanını, IQR ve P90 değerlerini birlikte oku. |
-| Aynı ürünü başka bir makinede üretmek fark yaratıyor mu? | [Makine farklarında](makineler_arasi_farklar.csv) ürünü ve C'yi sabitle. B−A yönünde negatif medyan farkı, B makinesinde daha düşük tipik D demektir. Pozitif IQR farkı B'de ölçümlerin daha geniş yayıldığını gösterir. |
+| Aynı ürünü başka bir makinede üretmek fark yaratıyor mu? | [Makine farklarında](makineler_arasi_farklar.csv) ürünü ve C'yi sabitle. B−A medyan farkı negatifse B makinesinin medyanı daha düşüktür. B−A IQR farkı pozitifse B makinesinin IQR değeri daha yüksektir. |
 | Hangi makine ve ayar birlikte en iyi sonucu vermiş? | [Ürün karar özetinden](urun_karar_ozeti.csv) en iyi ve en kötü adayı bul. [Aday listesinden](urun_makine_c_siralamasi.csv) skor farkını, örnek sayısını ve üst kuyruğu kontrol et. |
 | Farklı CSV'lerde aynı koşul değişmiş mi? | Güncel dosyayı önce, önceki dosyayı `--referans` ile ver. Üretilen `kaynak_farklari.csv` içinde güncel eksi referans farklarını oku. Aynı birim ve kod tanımları kullanılmalı. |
 

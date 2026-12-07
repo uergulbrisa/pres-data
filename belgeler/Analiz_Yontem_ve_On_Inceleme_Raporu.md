@@ -100,7 +100,7 @@ Yapı **çaprazdır**: ürünler makinelere tekil olarak bağlı değildir. Ür�
 Üç tamamlayıcı bakış öneriyorum:
 
 1. **Çift içi karşılaştırma:** Aynı makine ve ürün içinde C2 ile alternatifleri karşılaştır. Ortak gözlenen koşullarda en anlaşılır başlangıç budur. Parti ve zaman farklılığını kendi başına gidermez.
-2. **Dengelenmiş genel karşılaştırma:** Ortak bir makine–ürün kapsamı ve açık ağırlıklar kullan. Ölçüm ağırlıklı sonuç “gözlenen ölçümler için”, eşit çift ağırlıklı sonuç “tipik gözlenen çift için”, üretim hacmi ağırlıklı sonuç “hedef üretim için” sorusunu yanıtlar. Üçü aynı şey değildir. Ortak kapsamın dışında yapılan genellemeler ayrıca işaretlenmeli.
+2. **Dengelenmiş genel karşılaştırma:** Ortak bir makine–ürün kapsamı ve açık ağırlıklar kullan. Ölçüm ağırlıklı sonuç “gözlenen ölçümler için”, eşit çift ağırlıklı sonuç “her gözlenen çifte eşit ağırlık verildiğinde”, üretim hacmi ağırlıklı sonuç “hedef üretim için” sorusunu yanıtlar. Üçü aynı şey değildir. Ortak kapsamın dışında yapılan genellemeler ayrıca işaretlenmeli.
 3. **Etkileşim analizi:** Kategorinin avantajı hangi ürünlerde veya makinelerde değişiyor? Genel ortalama iyi görünürken bazı alt gruplar kötüleşebilir. Önce fark grafikleri, ardından veri yeterliyse model kullanılmalı.
 
 Model için kavramsal başlangıç:
@@ -135,7 +135,7 @@ Eksik sonuçları grup ortalamasıyla doldurmak dağılımı yapay biçimde dara
 
 | Boyut | Öncelikli ölçüler | Yorum |
 |---|---|---|
-| Tipik seviye | Medyan, ortalama | Medyan uç değerlere dayanıklıdır; ortalama toplam maliyet/yük için anlamlı olabilir. |
+| Ölçüm düzeyi | Medyan, ortalama | Medyan uç değerlere dayanıklıdır; ortalama toplam maliyet/yük için anlamlı olabilir. |
 | Dağılım genişliği | IQR, MAD, standart sapma | MAD = medyandan mutlak sapmaların medyanı. Ölçüler farklı özellikleri yakalar. |
 | Kötü kuyruk | P90, gerekirse P95, üst sınır aşım oranı | Nadir yüksek değerlerin operasyonel riskini gösterir. Küçük n’de kuyruk tahmini çok belirsizdir. |
 | Veri desteği | Ölçüm, bağımsız parça/parti, makine ve ürün sayısı | Çok tekrar ölçümü çok bağımsız kanıtla karıştırmayı önler. |
@@ -171,7 +171,7 @@ Operasyonel seçim için öneri:
 1. Teknik olarak uygulanabilir kategorileri belirle.
 2. Veri desteği ve belirsizliği karar için yetersiz olanları “veri yetersiz” olarak işaretle.
 3. Üst sınır aşım riski gibi zorunlu koşulları uygula.
-4. Kalanlarda tipik seviye ve yayılımı birlikte karşılaştır; fark Δ’dan küçük veya belirsizse “ayırt edilemiyor” sonucunu kullan.
+4. Kalanlarda medyan ve IQR değerlerini birlikte karşılaştır; fark Δ’dan küçük veya belirsizse “ayırt edilemiyor” sonucunu kullan.
 5. Tek skora ihtiyaç varsa ağırlıkları maliyet/tolerans bilgisiyle tanımla ve farklı ağırlıklarda sıralamanın değişip değişmediğini göster.
 
 Yeterli kanıt yokken yine de bir kategori seçen geri dönüş mekanizması yerine öneriyi boş bırakmak daha açıklayıcıdır. “Tek uygulanabilir kategori”, “düşük veri”, “eşdeğer adaylar” ve “desteklenen öneri” ayrı durumlar olmalı. Yeniden örneklemelerde birinci olma sıklığı hesaplanırsa bunun gerçek dünyada en iyi olma olasılığı olmadığı belirtilmeli.

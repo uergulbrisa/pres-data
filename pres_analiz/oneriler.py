@@ -3,14 +3,10 @@ import pandas as pd
 
 ONERI_KURALI = (
     "Aynı makine ve üründe yeterli ölçümü olan kategoriler karşılaştırılır. "
-    "Medyan tipik ölçümü, IQR ise ortadaki %50’lik ölçüm grubunun genişliğini gösterir. "
-    "Her ikisinin de düşük olması tercih edilir. Başka bir kategori aynı veya daha düşük medyanı "
-    "daha dar yayılımla sunuyorsa ya da aynı yayılımda daha düşük medyan veriyorsa önce o kategori tercih edilir. "
-    "Kalanlar arasında skor sırası en iyi olan aday seçilir. "
-    "‘Kontrollü dene’ için aday her rakiple ayrı karşılaştırılır. "
-    "Aday daha düşük tipik ölçüm veriyorsa yayılımı rakibinden geniş olmamalıdır. "
-    "Tipik ölçümleri eşitse adayın yayılımı daha dar olmalıdır. "
-    "‘Karşılaştırmalı ölç’ gerekçesinde ayrıca ölçülmesi gereken kategoriler belirtilir."
+    "Düşük medyan ve düşük IQR tercih edilir. Bir kategori, rakibinden daha düşük medyana ve aynı ya da daha düşük "
+    "IQR değerine sahipse o rakibi geride bırakır. Medyanlar eşitse düşük IQR tercih edilir. "
+    "Kalan kategoriler arasında skor sırası en iyi olan kategori deneme adayıdır. "
+    "Aday bu karşılaştırmada tüm rakiplerini geride bırakırsa ‘Kontrollü dene’ önerilir."
 )
 
 
@@ -44,7 +40,7 @@ def kategori_onerileri(siralar):
                 satir.update({"Karar": "Karşılaştırmalı ölç", "Deneme adayı": kat})
                 medyan = f"{aday.medyan:.6g}".replace(".", ",")
                 iqr = f"{aday.iqr:.6g}".replace(".", ",")
-                gerekce = f"{kat} için medyan {medyan}, yayılım (IQR) {iqr}. "
+                gerekce = f"{kat} için medyan {medyan}, IQR {iqr}. "
                 rakipler = uygun[uygun.kategori != kat]
                 ustun = ((aday.medyan <= rakipler.medyan) & (aday.iqr <= rakipler.iqr)
                          & ((aday.medyan < rakipler.medyan) | (aday.iqr < rakipler.iqr)))
@@ -52,9 +48,9 @@ def kategori_onerileri(siralar):
                     satir.update({"Karar": "Kontrollü dene", "Önerilen kategori": kat})
                     for kosul, aciklama in [
                         ((rakipler.medyan > aday.medyan) & (rakipler.iqr > aday.iqr),
-                         "ile karşılaştırıldığında hem tipik ölçümü daha düşük hem de yayılımı daha dar"),
-                        (rakipler.iqr == aday.iqr, "ile yayılımı aynı, tipik ölçümü daha düşük"),
-                        (rakipler.medyan == aday.medyan, "ile tipik ölçümü aynı, yayılımı daha dar"),
+                         "ile karşılaştırıldığında hem medyanı hem de IQR değeri daha düşük"),
+                        (rakipler.iqr == aday.iqr, "ile IQR değeri aynı, medyanı daha düşük"),
+                        (rakipler.medyan == aday.medyan, "ile medyanı aynı, IQR değeri daha düşük"),
                     ]:
                         isimler = ", ".join(rakipler.loc[kosul, "kategori"])
                         if isimler:
@@ -62,10 +58,10 @@ def kategori_onerileri(siralar):
                     gerekce = gerekce.rstrip()
                 else:
                     for kosul, aciklama in [
-                        (rakipler.medyan < aday.medyan, "daha düşük tipik ölçüm veriyor"),
-                        (rakipler.iqr < aday.iqr, "daha dar yayılım gösteriyor"),
+                        (rakipler.medyan < aday.medyan, "daha düşük medyana sahip"),
+                        (rakipler.iqr < aday.iqr, "daha düşük IQR değerine sahip"),
                         ((rakipler.medyan == aday.medyan) & (rakipler.iqr == aday.iqr),
-                         "aynı medyan ve yayılıma sahip"),
+                         "aynı medyan ve IQR değerlerine sahip"),
                     ]:
                         isimler = ", ".join(rakipler.loc[kosul, "kategori"])
                         if isimler:

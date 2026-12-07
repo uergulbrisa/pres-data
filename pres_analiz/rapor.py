@@ -39,12 +39,12 @@ def _karar_ozeti(siralar, minimum):
             dar = uygun[uygun.iqr == uygun.iqr.min()]
             dusuk = uygun[uygun.medyan == uygun.medyan.min()]
             yorum = (f"{lider.kategori} skorla ilk sırada ({int(lider.adet)} ölçüm). "
-                     f"Tipik değer {lider.medyan:.4g}, orta %50’nin genişliği {lider.iqr:.4g}. ")
+                     f"Medyan {lider.medyan:.4g}, IQR {lider.iqr:.4g}. ")
             if lider.kategori in set(dar.kategori) and lider.kategori in set(dusuk.kategori):
-                yorum += "Hem tipik değer hem yayılım bu grupta en düşük düzeyde."
+                yorum += "Bu kategorinin medyanı ve IQR değeri gruptaki en düşük değerlerdir."
             else:
-                yorum += (f"En düşük tipik değer {', '.join(dusuk.kategori)} ({dusuk.medyan.min():.4g}), "
-                          f"en dar yayılım {', '.join(dar.kategori)} ({dar.iqr.min():.4g}).")
+                yorum += (f"En düşük medyan {', '.join(dusuk.kategori)} ({dusuk.medyan.min():.4g}), "
+                          f"en düşük IQR {', '.join(dar.kategori)} ({dar.iqr.min():.4g}).")
         satir = {"Makine": makine, "Ürün": urun, "Eşiği geçen kategoriler": len(uygun), "Yorum": yorum}
         satirlar.append(satir)
     tablo = pd.DataFrame(satirlar)
@@ -52,8 +52,8 @@ def _karar_ozeti(siralar, minimum):
     lines = ["## Sonuçları nasıl yorumlamalı?", "",
              f"{len(satirlar)} makine–ürün çiftinin {sayi} tanesinde en az iki kategori karşılaştırılabildi. "
              f"Her kategori için alt sınır {minimum} sayısal ölçüm.", "",
-             "Tipik değer medyandır. Yayılım, ölçümlerin ortadaki yarısının kapladığı aralıktır. "
-             "Düşük medyan ve dar yayılım birlikte tercih edilir. Skor sırası ile bu iki ölçüyü yan yana okuyun.",
+             "IQR, ölçümlerin ortadaki %50’sinin kapladığı aralığın genişliğidir. "
+             "Düşük medyan ve düşük IQR birlikte tercih edilir. Skor sırası ile bu iki ölçüyü yan yana okuyun.",
              ""]
     if satirlar:
         lines.extend([_markdown_tablo(tablo, list(tablo.columns)), ""])
@@ -120,7 +120,7 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
             "",
             _markdown_tablo(genel, ["kategori", "sira", "adet", "medyan", "iqr", "p90", "istikrar_skoru"]),
             "",
-            "Medyan tipik D düzeyini, IQR ortadaki ölçümlerin yayılımını, P90 üst kuyruğu gösterir. "
+            "Medyan sıralı ölçümlerin orta değeridir. IQR = Q75 − Q25. P90, 90. yüzdelik değerdir. "
             "Genel sırada çok ölçülen makine ve ürünlerin ağırlığı daha fazladır. "
             "Makine, ürün ve çift sıralamaları Excel’deki `kategori_siralamasi` sayfasındadır.",
             "",
