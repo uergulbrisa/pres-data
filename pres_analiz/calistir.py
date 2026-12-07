@@ -96,6 +96,7 @@ def analizi_calistir(
         veri = veriyi_hazirla(
             cikti / "kaynak.csv", cikti, makine_sutunu, urun_sutunu, hedef_sutun, ayirac, kodlama, sutunlar
         )
+        meta["ayarlar"]["sutunlar"] = veri["sutunlar"]
         tablolar = karsilastirmalari_hazirla(veri, minimum, katsayi, tolerans)
         if referans_csv is not None:
             referans = analizi_calistir(

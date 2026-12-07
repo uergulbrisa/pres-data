@@ -9,6 +9,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import ayarlar
+
 
 SAYI_DESENI = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\Z")
 EKSIK_METINLER = {"", "nan", "none", "null", "na", "n/a", "<na>"}
@@ -149,6 +151,15 @@ def veriyi_hazirla(
         for satir, values in enumerate(okuyucu, 2):
             if len(values) != len(header):
                 raise ValueError(f"CSV kayıt {satir}: sütun sayısı başlıkla uyuşmuyor.")
+    if sutunlar is None:
+        varsayilan = ayarlar.CSV_SUTUNLARI
+        # Arşiv dosyaları doğrudan okunabilir. İki biçime de uyan CSV'de
+        # kullanıcının tanımladığı beş sütun önceliklidir.
+        eski_bicim = {"C", "D"}.issubset(header) or any(
+            ad.startswith("tum_degerler_") or ad.endswith("_tum_degerler") for ad in header
+        )
+        if not eski_bicim or all(ad in header for ad in varsayilan.values()):
+            sutunlar = varsayilan
     secilen = None
     if sutunlar is not None:
         roller = {"tarih", "makine", "urun", "kategori", "olcum"}
@@ -161,7 +172,8 @@ def veriyi_hazirla(
             raise ValueError("Her alan farklı bir CSV sütununa eşlenmeli.")
         eksik = secilen.difference(header)
         if eksik:
-            raise ValueError(f"CSV başlığında bulunamayan sütunlar: {', '.join(sorted(eksik))}")
+            raise ValueError(f"CSV başlığında bulunamayan sütunlar: {', '.join(sorted(eksik))}. "
+                             f"ayarlar.py eşleştirmesini ve CSV ayracını kontrol edin. Okunan başlıklar: {header}")
         makine_sutunu, urun_sutunu = sutunlar["makine"], sutunlar["urun"]
     df = pd.read_csv(
         csv_yolu, sep=ayirac, encoding=kodlama, names=header, header=0, usecols=secilen, dtype=str, keep_default_na=False, na_filter=False
@@ -280,6 +292,7 @@ def veriyi_hazirla(
         kapsam=pd.DataFrame(kapsam).drop_duplicates(),
         kategoriler=kategoriler,
         hedefler=hedefler,
+        sutunlar=sutunlar,
         makine_sutunu=m,
         urun_sutunu=u,
         kaynak_satir_sayisi=len(df),
