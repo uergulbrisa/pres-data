@@ -15,12 +15,12 @@ class KaynakTestleri(unittest.TestCase):
         sutunlar = dict(tarih="Zaman", makine="Tezgah", urun="Parça", kategori="Tip", olcum="Sonuç")
         with tempfile.TemporaryDirectory() as tmp, patch("pres_analiz.ayarlar.CSV_SUTUNLARI", sutunlar):
             kaynak = Path(tmp) / "saha.csv"
-            kaynak.write_text("Parça,Sonuç,Tip,Fazla,Zaman,Tezgah\n"
-                              + "007,2.5,K1,x,2026-01-01,003\n" * 3, encoding="utf-8")
+            kaynak.write_text("Parça,Sonuç,Tip,Fazla,Tezgah\n"
+                              + "007,2.5,K1,x,003\n" * 3, encoding="utf-8")
             sonuc = analizi_calistir(kaynak, tmp, grafik=False, excel=False)
             ham = sonuc["veri"]["uzun"].astype(str)
-            self.assertEqual(list(ham.iloc[0][["tarih", "makine", "urun", "kategori", "deger"]]),
-                             ["2026-01-01", "003", "007", "K1", "2.5"])
+            self.assertEqual(list(ham.iloc[0][["makine", "urun", "kategori", "deger"]]),
+                             ["003", "007", "K1", "2.5"])
             kaynak.write_text(kaynak.read_text().replace("Sonuç", "Başka"))
             with self.assertRaisesRegex(ValueError, "bulunamayan sütunlar: Sonuç"):
                 analizi_calistir(kaynak, tmp, grafik=False, excel=False)

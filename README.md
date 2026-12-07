@@ -24,9 +24,9 @@ python -m pres_analiz "veri/vardiya_02.csv" --referans "veri/vardiya_01.csv"
 
 `--grafiksiz` grafik üretimini kapatır. `--ayirac ";"` noktalı virgülle ayrılan dosyaları okur. Etkileşimli kullanım için aynı ortama `jupyterlab` kurup depo kökünde [best.ipynb](best.ipynb) dosyasını açın. `CSV_DOSYA_ADI` alanına yolu yazıp tüm hücreleri çalıştırın. Eski `python best.py` komutu da aynı analizi açar.
 
-## Tarihli saha CSV’si
+## Saha CSV’si
 
-[pres_analiz/ayarlar.py](pres_analiz/ayarlar.py) dosyasındaki `CSV_SUTUNLARI` sözlüğünde sağdaki beş değeri CSV başlıklarınıza göre düzenleyin. Komut satırı, Python ve notebook bu eşleştirmeyi otomatik kullanır. Sütun sırası serbesttir. Her satır bir makine, ürün ve kategori için bir ölçüm içerir. Tarih ham ölçüm ve kalite tablolarında kaynak biçiminde saklanır. Veri gelmeyen günler için satır eklenmez.
+[pres_analiz/ayarlar.py](pres_analiz/ayarlar.py) dosyasındaki `CSV_SUTUNLARI` sözlüğünde sağdaki dört değeri CSV başlıklarınıza göre düzenleyin. Komut satırı, Python ve notebook bu eşleştirmeyi otomatik kullanır. Sütun sırası serbesttir. Her satır bir makine, ürün ve kategori için bir ölçüm içerir.
 
 ```sh
 python -m pres_analiz "veri/uretim.csv"
@@ -44,7 +44,7 @@ Her çalışma sonuçları doğrudan `analiz_ciktilari/` içine yazar ve önceki
 
 Her makine–ürün çifti için `kategori_onerileri.csv` kararını ve gerekçesini gösterir. Aynı karar ilgili çiftin grafiğinde ve Excel’in ilk sayfasında görünür. Ayrıntılı sıralamalar, ham ölçümler, veri kalitesi ve varsa referans karşılaştırması `analiz_tablolari.xlsx` içinde ayrı sayfalardadır. Okuma hatası yaşanırsa ilgili satırlar `okuma_hatalari.csv` içinde listelenir.
 
-Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25 × Q75 + 0,15 × P90** olarak hesaplanır. Medyan tipik D değerini, IQR orta %50’nin genişliğini, P90 yüksek D kuyruğunu açıklar. Eşit skorlu adaylar aynı sırayı paylaşır. Üçten az ölçüm içeren hücreler görünür ve sıra almaz. Genel sonuç üretim karışımından etkilenir. Zaman damgası ve parti sırası olmadan yayılım yalnız gözlenen dağılımı tanımlar.
+Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25 × Q75 + 0,15 × P90** olarak hesaplanır. Medyan tipik D değerini, IQR orta %50’nin genişliğini, P90 yüksek D kuyruğunu açıklar. Eşit skorlu adaylar aynı sırayı paylaşır. Üçten az ölçüm içeren hücreler görünür ve sıra almaz. Genel sonuç üretim karışımından etkilenir. Yayılım, aynı makine–ürün–kategori için gözlenen ölçümlerden hesaplanır.
 
 ## Depo düzeni
 
@@ -57,7 +57,3 @@ Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25
 | `belgeler/`, `arsiv/` | Yöntem ve geçmiş çalışma notları, eski notebook sürümleri ve tarihli referans çıktıları |
 
 Test komutu `python -m unittest discover -s tests -v`. [Deney dizini](deneyler/README.md) · [Yöntem raporu](belgeler/Analiz_Yontem_ve_On_Inceleme_Raporu.md)
-
-### Skorun saha verisiyle sınanması
-
-Excel’deki `skor_dogrulamasi` sayfası her makine–ürün çifti için geçmiş ölçümlerden üç aday seçme yöntemini karşılaştırır: mevcut filtreli skor, en düşük medyan ve en düşük (medyan + 0,5 × IQR). Son seçenekte bir birim ek IQR yarım birim ek maliyet sayılır. Bu katsayı bir karşılaştırma varsayımıdır. Günler tarih sırasıyla ayrılır. Son dönemde ortak gün bulunmadığında veya ölçüm sayısı yetersizse gerekçe gösterilir. Sınama medyanı tipik düzeyi, sınama IQR’si ölçümlerin ortadaki yarısının genişliğini, üstün gün sayısı günler arasındaki tekrarı gösterir. Bu gözlemsel karşılaştırma vardiya, parti veya operatör etkilerini ayırmaz.

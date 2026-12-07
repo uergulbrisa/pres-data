@@ -154,17 +154,19 @@ def veriyi_hazirla(
     if sutunlar is None:
         varsayilan = ayarlar.CSV_SUTUNLARI
         # Arşiv dosyaları doğrudan okunabilir. İki biçime de uyan CSV'de
-        # kullanıcının tanımladığı beş sütun önceliklidir.
+        # kullanıcının tanımladığı dört sütun önceliklidir.
         eski_bicim = {"C", "D"}.issubset(header) or any(
             ad.startswith("tum_degerler_") or ad.endswith("_tum_degerler") for ad in header
         )
-        if not eski_bicim or all(ad in header for ad in varsayilan.values()):
+        if not eski_bicim or all(ad in header for rol, ad in varsayilan.items() if rol != "tarih"):
             sutunlar = varsayilan
     secilen = None
     if sutunlar is not None:
-        roller = {"tarih", "makine", "urun", "kategori", "olcum"}
+        if isinstance(sutunlar, dict):
+            sutunlar = {rol: ad for rol, ad in sutunlar.items() if rol != "tarih"}
+        roller = {"makine", "urun", "kategori", "olcum"}
         if not isinstance(sutunlar, dict) or set(sutunlar) != roller:
-            raise ValueError("Sütun ayarlarında tarih, makine, urun, kategori ve olcum tanımlanmalı.")
+            raise ValueError("Sütun ayarlarında makine, urun, kategori ve olcum tanımlanmalı.")
         if any(not isinstance(ad, str) or not ad.strip() for ad in sutunlar.values()):
             raise ValueError("Her alan için bir CSV sütun adı yazılmalı.")
         secilen = set(sutunlar.values())
@@ -220,8 +222,6 @@ def veriyi_hazirla(
     for idx, row in df.iterrows():
         makine, urun = row[m].strip(), row[u].strip()
         temel = dict(makine=makine, urun=urun, kaynak_kayit_no=int(idx) + 2)
-        if sutunlar:
-            temel["tarih"] = row[sutunlar["tarih"]]
         if not makine or not urun or makine.lower() in EKSIK_METINLER or urun.lower() in EKSIK_METINLER:
             hatalar.append(dict(**temel, kategori="", ham_hucre="", hata="Makine/ürün kimliği eksik."))
         grup = {f"grup_{i}": row[h].strip() for i, h in enumerate(hedefler)}
@@ -278,8 +278,6 @@ def veriyi_hazirla(
             f"{len(hatalar)} hücre/kimlik hatası. Sıralama yapılmadı. Bkz. {cikti / 'okuma_hatalari.csv'}"
         )
     kolonlar = ["makine", "urun", "kaynak_kayit_no"] + list(grup) + ["kategori", "deger", "liste_konumu"]
-    if sutunlar:
-        kolonlar.append("tarih")
     uzun = pd.DataFrame(gozlemler, columns=kolonlar)
     kalite = pd.DataFrame(kalite)
     if not uzun.empty:
