@@ -57,3 +57,16 @@ Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25
 | `belgeler/`, `arsiv/` | Yöntem ve geçmiş çalışma notları, eski notebook sürümleri ve tarihli referans çıktıları |
 
 Test komutu `python -m unittest discover -s tests -v`. [Deney dizini](deneyler/README.md) · [Yöntem raporu](belgeler/Analiz_Yontem_ve_On_Inceleme_Raporu.md)
+
+## Web analiz paneli
+
+Proje klasöründe sanal ortamı etkinleştirip aşağıdaki komutları çalıştırın.
+
+```sh
+python -m pip install -r requirements.txt
+python -m pres_analiz.web
+```
+
+Tarayıcıda `http://127.0.0.1:3000` adresini açın. Panel örnek veriyle açılır. **CSV yükle** düğmesiyle UTF-8 dosyanızı seçin (en çok 32 MB). Sütun ayracını ve dört alanı kontrol edip **Analizi başlat** düğmesine basın. Yerel `ayarlar.py` eşleştirmeleri başlık seçimlerini önceden doldurur.
+
+Genel bakış, ölçüm özeti ve etkileşimli grafik, makine–ürün–kategori filtrelerini kullanır. Karar listesindeki kategori filtresi karşılaştırmadan çıkan adayı seçer. Kaynak grafiklerini ve Excel, CSV, Markdown indirmelerini tüm dosya için alabilirsiniz. Her yükleme ayrı bir geçici dizinde işlenir; çıktı bağlantıları yaklaşık dört saat kullanılabilir. Varsayılan sunucu yalnızca yerel bilgisayardan erişilebilir.
