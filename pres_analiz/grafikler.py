@@ -130,8 +130,18 @@ def grafikleri_uret(veri, tablolar, cikti, detay=True, maksimum=None, tolerans=1
         im = ax.imshow(np.ma.masked_invalid(arr), aspect="auto", cmap="Blues")
         ax.set_xticks(range(len(cats)), cats)
         ax.set_yticks(range(len(p)), [str(x) for x in p.index], fontsize=7)
+        for (satir, sutun), medyan in np.ndenumerate(arr):
+            if np.isfinite(medyan):
+                etiket = f"{medyan:.6g}".replace(".", ",")
+                renkli_zemin = im.cmap(im.norm(medyan))
+                parlaklik = np.dot(renkli_zemin[:3], [0.2126, 0.7152, 0.0722])
+                yazi_rengi = "white" if parlaklik < 0.45 else "black"
+            else:
+                etiket, yazi_rengi = "—", "dimgray"
+            ax.text(sutun, satir, etiket, ha="center", va="center", fontsize=8, color=yazi_rengi)
         ax.set_title("Seçilen gruplamada kategori medyanları")
-        fig.colorbar(im, ax=ax)
+        ax.set_xlabel("Kategori (— ölçüm yok)")
+        fig.colorbar(im, ax=ax, label="Medyan")
         _kaydet(fig, cikti / "grafikler/04_grup_medyanlari.png")
     fig, axs = plt.subplots(1, 2, figsize=(13, max(4, min(len(karar), 25) * 0.25)), layout="constrained")
     nonempty = grup[grup.adet > 0]
