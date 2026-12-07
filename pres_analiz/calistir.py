@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 
+from .dogrulama import skor_dogrulamasi
 from .grafikler import grafikleri_uret
 from .istatistik import karsilastirmalari_hazirla
 from .karsilastir import kaynak_farklari
@@ -70,6 +71,7 @@ def analizi_calistir(
             tablolar["kaynak_farklari"] = kaynak_farklari(ref_tablolar[tablo], tablolar[tablo])
         oneriler = kategori_onerileri(veri["uzun"], tablolar["kategori_siralamasi"])
         tablolar = {"kategori_onerileri": oneriler, **tablolar}
+        tablolar["skor_dogrulamasi"] = skor_dogrulamasi(veri["uzun"], minimum, katsayi, tolerans)
         oneriler.to_csv(cikti / "kategori_onerileri.csv", index=False, encoding="utf-8-sig")
         (cikti / "veri_kalitesi.csv").unlink()
         if grafik:

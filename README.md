@@ -57,3 +57,7 @@ Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25
 | `belgeler/`, `arsiv/` | Yöntem ve geçmiş çalışma notları, eski notebook sürümleri ve tarihli referans çıktıları |
 
 Test komutu `python -m unittest discover -s tests -v`. [Deney dizini](deneyler/README.md) · [Yöntem raporu](belgeler/Analiz_Yontem_ve_On_Inceleme_Raporu.md)
+
+### Skorun saha verisiyle sınanması
+
+Excel’deki `skor_dogrulamasi` sayfası her makine–ürün çifti için geçmiş ölçümlerden üç aday seçme yöntemini karşılaştırır: mevcut filtreli skor, en düşük medyan ve en düşük (medyan + 0,5 × IQR). Son seçenekte bir birim ek IQR yarım birim ek maliyet sayılır. Bu katsayı bir karşılaştırma varsayımıdır. Günler tarih sırasıyla ayrılır. Son dönemde ortak gün bulunmadığında veya ölçüm sayısı yetersizse gerekçe gösterilir. Sınama medyanı tipik düzeyi, sınama IQR’si ölçümlerin ortadaki yarısının genişliğini, üstün gün sayısı günler arasındaki tekrarı gösterir. Bu gözlemsel karşılaştırma vardiya, parti veya operatör etkilerini ayırmaz.

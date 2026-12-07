@@ -27,6 +27,17 @@ ONERI_KURALI = (
 )
 
 
+def skor_adaylari(uygun):
+    adaylar = []
+    for aday in uygun.itertuples():
+        daha_iyi = ((uygun.medyan <= aday.medyan) & (uygun.iqr <= aday.iqr)
+                    & ((uygun.medyan < aday.medyan) | (uygun.iqr < aday.iqr)))
+        if not daha_iyi.any():
+            adaylar.append(aday.kategori)
+    kalan = uygun[uygun.kategori.isin(adaylar)]
+    return kalan[kalan.sira == kalan.sira.min()]
+
+
 def kategori_onerileri(uzun, siralar):
     ciftler = siralar[siralar.duzey == "makine_urun"]
     gunluk = {}
@@ -44,14 +55,7 @@ def kategori_onerileri(uzun, siralar):
         if len(uygun) < 2:
             gerekce = f"{len(uygun)} kategori ölçüm eşiğini geçti. Karşılaştırma için en az iki kategori gerekli."
         else:
-            adaylar = []
-            for aday in uygun.itertuples():
-                daha_iyi = ((uygun.medyan <= aday.medyan) & (uygun.iqr <= aday.iqr)
-                            & ((uygun.medyan < aday.medyan) | (uygun.iqr < aday.iqr)))
-                if not daha_iyi.any():
-                    adaylar.append(aday.kategori)
-            kalan = uygun[uygun.kategori.isin(adaylar)]
-            birinci = kalan[kalan.sira == kalan.sira.min()]
+            birinci = skor_adaylari(uygun)
             if len(birinci) > 1:
                 gerekce = f"{', '.join(birinci.kategori)} aynı skor sırasında. Aynı koşullarda karşılaştırın."
             else:

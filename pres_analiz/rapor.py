@@ -94,6 +94,29 @@ def _karar_ozeti(veri, siralar, minimum):
     return lines
 
 
+def _skor_sinamasi(tablo):
+    lines = ["## Geçmişten seçilen kategori sonraki ölçümlerde nasıl performans verdi?", "",
+             "Her makine–ürün çiftinde tarihli günlerin yaklaşık ilk üçte ikisiyle aday seçilir. "
+             "Sonraki dönemde uygun kategorilerin birlikte ölçüldüğü günler karşılaştırılır. "
+             "Her iki dönemde kategori başına ölçüm eşiği uygulanır. "
+             "En az iki ortak sınama günü gerekir. Ayrıntılar Excel’de skor_dogrulamasi sayfasındadır.", ""]
+    sayi = tablo[["Makine", "Ürün"]].drop_duplicates().shape[0]
+    sinanan = tablo[tablo.Durum == "Sınandı"].copy()
+    if not sinanan.empty:
+        sinanan = sinanan.groupby(["Makine", "Ürün"]).filter(lambda grup: len(grup) == 3)
+    lines.append(f"Üç yöntemin aynı koşullarda sınanabildiği çift sayısı {len(sinanan) // 3} / {sayi}.")
+    if sinanan.empty:
+        lines.extend(["Mevcut verilerle yöntemlerin ileri tarihli performansı karşılaştırılamadı.", ""])
+    else:
+        ozet = sinanan.groupby("Yöntem").agg(
+            **{"En düşük sınama medyanını seçtiği çift": ("En düşük medyana fark", lambda x: (x == 0).sum()),
+               "En dar sınama IQR’sini seçtiği çift": ("En dar IQR’ye fark", lambda x: (x == 0).sum())}
+        ).reset_index()
+        lines.extend(["Eşit en iyi değerler sayıya dahildir. Her makine–ürün çifti bir kez sayılır.", "",
+                      _markdown_tablo(ozet, list(ozet.columns)), ""])
+    return lines
+
+
 def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
     p = Path(cikti)
     lines = [
@@ -107,17 +130,18 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
         "",
         _markdown_tablo(tablolar["kategori_onerileri"], ["Makine", "Ürün", "Karar", "Deneme adayı", "Önerilen kategori", "Gerekçe"]),
         "",
+        *_skor_sinamasi(tablolar["skor_dogrulamasi"]),
         *_karar_ozeti(veri, tablolar["kategori_siralamasi"], minimum),
         "## Sıralama yöntemi",
         "",
-        "**EN İYİ = EN DÜŞÜK SKOR. EN KÖTÜ = EN YÜKSEK SKOR. Sıra 1 en düşük skora aittir.** "
+        "**Sıra 1, bu formüle göre en düşük skoru gösterir.** "
         "Skor bir istatistiksel güven veya zaman içi kararlılık ölçüsü değildir. Makine/parti/ayar etkileri nedensel olarak ayrılmamıştır.",
         "",
         f"Asgarî adet: {minimum}. Eşik altındaki ölçümler korunur, aday sırası verilmez. Eşit skorlarda adaylar birlikte gösterilir. "
         "Tek uygun seçenek varsa karşılaştırmalı kazanan sayılmaz.",
         "",
         f"Skor = 0.20 Q10 + 0.40 Q25 + 0.40 Medyan + {katsayi:g} × [0.25(Q75−Medyan) + 0.15(P90−Medyan)]. "
-        "Katsayı 1 iken medyan terimi sadeleşir. Tam hassasiyetle sıralanır; tabloda gösterim yuvarlanır.",
+        "Katsayı 1 iken medyan terimi sadeleşir. Düşük alt yüzdelikler daha geniş bir dağılımın skorunu iyileştirebilir. Tam hassasiyetle sıralanır; tabloda gösterim yuvarlanır.",
         "",
         "İki ayrı makine sorusu: Her makinenin en iyi mevcut C’siyle karşılaştırma, ayar seçimine izin verir. "
         "Ortak-C tablosu ise bütün makinelerde adet eşiğini sağlayan aynı C kümesini eşit ağırlıkla kullanır. "
