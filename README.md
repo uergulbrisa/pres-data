@@ -26,10 +26,10 @@ python -m pres_analiz "veri/vardiya_02.csv" --referans "veri/vardiya_01.csv"
 
 ## Tarihli saha CSV’si
 
-[pres_analiz/ayarlar.py](pres_analiz/ayarlar.py) dosyasındaki `CSV_SUTUNLARI` sözlüğünde sağdaki beş değeri CSV başlıklarınıza göre düzenleyin. Sütun sırası serbesttir. Her satır bir makine, ürün ve kategori için bir ölçüm içerir. Tarih ham ölçüm ve kalite tablolarında kaynak biçiminde saklanır. Veri gelmeyen günler için satır eklenmez.
+[pres_analiz/ayarlar.py](pres_analiz/ayarlar.py) dosyasındaki `CSV_SUTUNLARI` sözlüğünde sağdaki beş değeri CSV başlıklarınıza göre düzenleyin. Komut satırı, Python ve notebook bu eşleştirmeyi otomatik kullanır. Sütun sırası serbesttir. Her satır bir makine, ürün ve kategori için bir ölçüm içerir. Tarih ham ölçüm ve kalite tablolarında kaynak biçiminde saklanır. Veri gelmeyen günler için satır eklenmez.
 
 ```sh
-python -m pres_analiz "veri/uretim.csv" --saha
+python -m pres_analiz "veri/uretim.csv"
 ```
 
 ## Girdi sözleşmesi
