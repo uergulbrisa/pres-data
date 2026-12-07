@@ -1,9 +1,9 @@
-from datetime import date
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from .oneriler import _olcum_gunu, ONERI_KURALI
 from .istatistik import _aday_etiketleri
 from .veri import guvenli_dosya_adi
 
@@ -22,19 +22,6 @@ def _markdown_tablo(df, kolonlar, maksimum=None):
         ["| " + " | ".join(kolonlar) + " |", "|" + "|".join(["---"] * len(kolonlar)) + "|"]
         + ["| " + " | ".join(fmt(x) for x in row) + " |" for row in df.itertuples(index=False, name=None)]
     )
-
-
-def _olcum_gunu(ham):
-    # Tarih bölümü kaynakta yazılan yerel takvim günüdür.
-    ham = str(ham).strip().split("T", 1)[0].split(" ", 1)[0]
-    try:
-        if "." in ham:
-            gun, ay, yil = ham.split(".")
-            if len(yil) == 4:
-                return date(int(yil), int(ay), int(gun))
-        return date.fromisoformat(ham)
-    except ValueError:
-        return None
 
 
 def _zaman_kapsami(uzun):
@@ -114,6 +101,12 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
         "",
         f"Kaynak: `{kaynak_adi or p.name}`. {veri['kaynak_satir_sayisi']} kaynak satırı; {len(veri['uzun'])} sayısal ölçüm.",
         "",
+        "## Bir sonraki üretimde hangi kategori denenmeli?",
+        "",
+        ONERI_KURALI,
+        "",
+        _markdown_tablo(tablolar["kategori_onerileri"], ["Makine", "Ürün", "Karar", "Önerilen kategori", "Gerekçe"]),
+        "",
         *_karar_ozeti(veri, tablolar["kategori_siralamasi"], minimum),
         "## Sıralama yöntemi",
         "",
@@ -139,7 +132,7 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
             f"- Eksik hücre: {int((k.hucre_durumu == 'eksik_hucre').sum())}; boş liste: {int((k.hucre_durumu == 'bos_liste').sum())}.",
             f"- Liste içindeki açık eksik eleman: {int(k.eksik_eleman_adedi.sum())}; korunmuş gerçek sıfır: {int((veri['uzun'].deger == 0).sum())}.",
             f"- Bildirilen adet uyuşmazlığı: {int((k.adet_durumu == 'uyusmazlik').sum())}; geçersiz adet: {int((k.adet_durumu == 'gecersiz_adet').sum())}.",
-            "Adetler kullanılabilir sayısal ölçümleri sayar. Kaynak adetleri değiştirilmez. Tam kayıt `veri_kalitesi.csv` dosyasındadır.",
+            "Adetler kullanılabilir sayısal ölçümleri sayar. Kaynak adetleri değiştirilmez. Tam kayıt Excel’deki `veri_kalitesi` sayfasındadır.",
             "",
             "## Ürün başına en iyi ve en kötü (yalnız skor)",
             "",
@@ -163,7 +156,7 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
             "",
             "Medyan tipik D düzeyini, IQR ortadaki ölçümlerin yayılımını, P90 üst kuyruğu gösterir. "
             "Genel sırada çok ölçülen makine ve ürünlerin ağırlığı daha fazladır. "
-            "Makine, ürün ve çift sıralamaları kategori_siralamasi.csv içindedir.",
+            "Makine, ürün ve çift sıralamaları Excel’deki `kategori_siralamasi` sayfasındadır.",
             "",
         ]
     )
@@ -182,7 +175,7 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
                 "## Kaynaklar arası değişim",
                 "",
                 f"{len(ortak)} hücre iki kaynakta da adet eşiğini sağladı. "
-                "[Tüm farklar](kaynak_farklari.csv) güncel eksi referans yönündedir. "
+                "Excel’deki `kaynak_farklari` sayfasındaki farklar güncel eksi referans yönündedir. "
                 "Negatif skor farkı güncel kaynaktaki daha düşük skoru gösterir.",
                 "",
             ]

@@ -343,7 +343,12 @@ def grafikleri_uret(veri, tablolar, cikti, detay=True, maksimum=None, tolerans=1
             ax.legend(fontsize=8)
         for ax in [axs[0, 1], axs[1, 1]]:
             ax.set_ylim(lo - pad, hi + pad)
-        fig.suptitle(
-            f"{' / '.join(veri['hedefler'])} = {label}\nEksikler sıfır değildir; az ölçüm sıralamaya girmez. n={len(g)}"
-        )
+        baslik = f"{' / '.join(veri['hedefler'])} = {label}  (n={len(g)})"
+        cift = g[["makine", "urun"]].drop_duplicates()
+        if len(cift) == 1 and "kategori_onerileri" in tablolar:
+            makine, urun = cift.iloc[0]
+            oneriler = tablolar["kategori_onerileri"]
+            karar = oneriler[(oneriler["Makine"] == makine) & (oneriler["Ürün"] == urun)].iloc[0]
+            baslik += f"\n{makine} / {urun} · {karar['Karar']} · {karar['Gerekçe']}"
+        fig.suptitle(baslik, fontsize=12, wrap=True)
         _kaydet(fig, cikti / "grafikler" / f"grup_{guvenli_dosya_adi(repr(key))}.png")
