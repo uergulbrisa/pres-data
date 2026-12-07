@@ -8,6 +8,7 @@ import pandas as pd
 from .grafikler import grafikleri_uret
 from .istatistik import karsilastirmalari_hazirla
 from .karsilastir import kaynak_farklari
+from .oneriler import kategori_onerileri
 from .rapor import raporu_yaz
 from .veri import veriyi_hazirla
 
@@ -67,10 +68,10 @@ def analizi_calistir(
                 ref_tablolar = karsilastirmalari_hazirla(ref, minimum, katsayi, tolerans)
             tablo = "urun_makine_c_siralamasi"
             tablolar["kaynak_farklari"] = kaynak_farklari(ref_tablolar[tablo], tablolar[tablo])
-        veri["uzun"].to_csv(cikti / "ham_olcumler.csv", index=False, encoding="utf-8-sig")
-        for name, table in tablolar.items():
-            if isinstance(table, pd.DataFrame):
-                table.to_csv(cikti / f"{name}.csv", index=False, encoding="utf-8-sig")
+        oneriler = kategori_onerileri(veri["uzun"], tablolar["kategori_siralamasi"])
+        tablolar = {"kategori_onerileri": oneriler, **tablolar}
+        oneriler.to_csv(cikti / "kategori_onerileri.csv", index=False, encoding="utf-8-sig")
+        (cikti / "veri_kalitesi.csv").unlink()
         if grafik:
             grafikleri_uret(veri, tablolar, cikti, detay, maksimum, tolerans)
         raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak.name)
@@ -78,7 +79,7 @@ def analizi_calistir(
             try:
                 import openpyxl
             except ImportError:
-                mesaj = "openpyxl yok: Excel atlandı; bütün CSV tabloları, rapor ve grafikler hazır."
+                mesaj = "openpyxl yok: Excel atlandı; öneri CSV dosyası ve rapor hazır."
                 meta["uyarilar"].append(mesaj)
                 warnings.warn(mesaj)
             else:
@@ -113,6 +114,8 @@ def analizi_calistir(
 
         # Önceki çalıştırmada üretilmiş isteğe bağlı sonuçları temizle.
         eski = [hedef / ad for ad in ("kaynak_farklari.csv", "analiz_tablolari.xlsx", "okuma_hatalari.csv")]
+        eski.extend(hedef / f"{ad}.csv" for ad, tablo in tablolar.items() if isinstance(tablo, pd.DataFrame))
+        eski.extend(hedef / ad for ad in ("ham_olcumler.csv", "veri_kalitesi.csv"))
         grafikler = hedef / "grafikler"
         for ad in ("01_genel_kesif", "02_kapsam_medyan_skor", "03_kategori_birincilikleri",
                    "04_grup_medyanlari", "05_skor_dagilimi_ve_farklar", "06_genel_ecdf"):
