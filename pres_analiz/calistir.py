@@ -1,12 +1,6 @@
-import hashlib
-import json
-import shutil
 import warnings
-import platform
-from importlib.metadata import version
-from datetime import datetime
 from pathlib import Path
-from uuid import uuid4
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
@@ -15,7 +9,7 @@ from .grafikler import grafikleri_uret
 from .istatistik import karsilastirmalari_hazirla
 from .karsilastir import kaynak_farklari
 from .rapor import raporu_yaz
-from .veri import guvenli_dosya_adi, veriyi_hazirla
+from .veri import veriyi_hazirla
 
 
 def analizi_calistir(
@@ -45,89 +39,41 @@ def analizi_calistir(
         raise ValueError("Asgarî adet en az 2 olan bir tamsayı olmalı.")
     if not np.isfinite(katsayi) or not 0 <= katsayi <= 1:
         raise ValueError("CEZA_KATSAYISI 0–1 arasında olmalı.")
-    stamp = datetime.now().astimezone().strftime("%Y%m%d_%H%M%S_%f")
-    cikti = Path(cikti_koku).resolve() / f"{guvenli_dosya_adi(kaynak.stem)}_{stamp}_{uuid4().hex[:6]}"
-    cikti.mkdir(parents=True, exist_ok=False)
-    shutil.copyfile(kaynak, cikti / "kaynak.csv")
-    meta = dict(
-        durum="basladi",
-        olusturma_zamani=datetime.now().astimezone().isoformat(),
-        kaynak=str(kaynak),
-        kaynak_sha256=hashlib.sha256((cikti / "kaynak.csv").read_bytes()).hexdigest(),
-        ayarlar=dict(
-            makine_sutunu=makine_sutunu,
-            urun_sutunu=urun_sutunu,
-            hedef_sutun=hedef_sutun,
-            sutunlar=sutunlar,
-            minimum=minimum,
-            katsayi=katsayi,
-            tolerans=tolerans,
-            ayirac=ayirac,
-            kodlama=kodlama,
-            grafik=grafik,
-            detay=detay,
-            maksimum=maksimum,
-            excel=excel,
-        ),
-        surumler=dict(
-            python=platform.python_version(),
-            pandas=pd.__version__,
-            numpy=np.__version__,
-            matplotlib=version("matplotlib"),
-        ),
-        uyarilar=[],
-    )
-    modul_koku = Path(__file__).resolve().parent
-    referans = cikti / "referans" / "pres_analiz"
-    referans.mkdir(parents=True)
-    meta["modul_sha256"] = {}
-    for modul in sorted(modul_koku.glob("*.py")):
-        kopya = referans / modul.name
-        shutil.copyfile(modul, kopya)
-        meta["modul_sha256"][modul.name] = hashlib.sha256(kopya.read_bytes()).hexdigest()
+    hedef = Path(cikti_koku).resolve()
+    hedef.mkdir(parents=True, exist_ok=True)
+    girdiler = {kaynak}
+    if referans_csv is not None:
+        girdiler.add(Path(referans_csv).expanduser().resolve())
+    meta = {"kaynak": str(kaynak), "uyarilar": []}
+    okuma_ayarlari = (makine_sutunu, urun_sutunu, hedef_sutun, ayirac, kodlama, sutunlar)
 
-    def kaydet():
-        gecici = cikti / "calisma_kaydi.tmp"
-        gecici.write_text(json.dumps(meta, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-        gecici.replace(cikti / "calisma_kaydi.json")
+    def oku(dosya, klasor):
+        try:
+            return veriyi_hazirla(dosya, klasor, *okuma_ayarlari)
+        except ValueError as exc:
+            hatalar = klasor / "okuma_hatalari.csv"
+            if hatalar.exists() and (hedef / hatalar.name).resolve() not in girdiler:
+                hatalar.replace(hedef / hatalar.name)
+                raise ValueError(f"{dosya}: Okuma hataları için {hedef / hatalar.name}") from exc
+            raise
 
-    kaydet()
-    try:
-        veri = veriyi_hazirla(
-            cikti / "kaynak.csv", cikti, makine_sutunu, urun_sutunu, hedef_sutun, ayirac, kodlama, sutunlar
-        )
-        meta["ayarlar"]["sutunlar"] = veri["sutunlar"]
+    with TemporaryDirectory(dir=hedef) as gecici:
+        cikti = Path(gecici)
+        veri = oku(kaynak, cikti)
         tablolar = karsilastirmalari_hazirla(veri, minimum, katsayi, tolerans)
         if referans_csv is not None:
-            referans = analizi_calistir(
-                referans_csv,
-                cikti_koku,
-                makine_sutunu,
-                urun_sutunu,
-                hedef_sutun,
-                minimum,
-                katsayi,
-                tolerans,
-                ayirac,
-                kodlama,
-                grafik=False,
-                excel=False,
-                sutunlar=sutunlar,
-            )
-            meta["referans"] = dict(
-                calisma=referans["cikti_klasoru"].name,
-                kaynak=str(referans_csv),
-                sha256=referans["kayit"]["kaynak_sha256"],
-            )
+            with TemporaryDirectory(dir=cikti) as ref_klasoru:
+                ref = oku(referans_csv, Path(ref_klasoru))
+                ref_tablolar = karsilastirmalari_hazirla(ref, minimum, katsayi, tolerans)
             tablo = "urun_makine_c_siralamasi"
-            tablolar["kaynak_farklari"] = kaynak_farklari(referans["tablolar"][tablo], tablolar[tablo])
+            tablolar["kaynak_farklari"] = kaynak_farklari(ref_tablolar[tablo], tablolar[tablo])
         veri["uzun"].to_csv(cikti / "ham_olcumler.csv", index=False, encoding="utf-8-sig")
         for name, table in tablolar.items():
             if isinstance(table, pd.DataFrame):
                 table.to_csv(cikti / f"{name}.csv", index=False, encoding="utf-8-sig")
         if grafik:
             grafikleri_uret(veri, tablolar, cikti, detay, maksimum, tolerans)
-        raporu_yaz(veri, tablolar, cikti, minimum, katsayi)
+        raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak.name)
         if excel:
             try:
                 import openpyxl
@@ -136,7 +82,6 @@ def analizi_calistir(
                 meta["uyarilar"].append(mesaj)
                 warnings.warn(mesaj)
             else:
-                meta["surumler"]["openpyxl"] = openpyxl.__version__
                 with pd.ExcelWriter(cikti / "analiz_tablolari.xlsx", engine="openpyxl") as writer:
                     for name, table in tablolar.items():
                         if isinstance(table, pd.DataFrame):
@@ -158,12 +103,29 @@ def analizi_calistir(
                 makine=veri["makine_sutunu"], urun=veri["urun_sutunu"], hedef=veri["hedefler"]
             ),
         )
-        kaydet()
-    except Exception as e:
-        meta.update(durum="hata", hata=f"{type(e).__name__}: {e}")
-        kaydet()
-        raise
+        dosyalar = [yol.relative_to(cikti) for yol in cikti.rglob("*") if yol.is_file()]
+        for ad in dosyalar:
+            if (hedef / ad).resolve() in girdiler:
+                raise ValueError(f"Çıktı yolu girdi dosyasıyla aynı: {hedef / ad}")
+        for ad in dosyalar:
+            (hedef / ad).parent.mkdir(exist_ok=True)
+            (cikti / ad).replace(hedef / ad)
+
+        # Önceki çalıştırmada üretilmiş isteğe bağlı sonuçları temizle.
+        eski = [hedef / ad for ad in ("kaynak_farklari.csv", "analiz_tablolari.xlsx", "okuma_hatalari.csv")]
+        grafikler = hedef / "grafikler"
+        for ad in ("01_genel_kesif", "02_kapsam_medyan_skor", "03_kategori_birincilikleri",
+                   "04_grup_medyanlari", "05_skor_dagilimi_ve_farklar", "06_genel_ecdf"):
+            eski.append(grafikler / f"{ad}.png")
+        for desen in ("urun_*_", "grup_*_"):
+            desen += "[0-9a-f]" * 8 + ".png"
+            eski.extend(grafikler.glob(desen))
+        for yol in eski:
+            if yol.relative_to(hedef) not in dosyalar and yol.resolve() not in girdiler:
+                yol.unlink(missing_ok=True)
+        if grafikler.is_dir() and not any(grafikler.iterdir()):
+            grafikler.rmdir()
     print(
-        f"Tamamlandı: {len(veri['uzun'])} ölçüm; {len(tablolar['urun_karar_ozeti'])} ürün.\nRapor: {cikti / 'Rapor.md'}"
+        f"Tamamlandı: {len(veri['uzun'])} ölçüm; {len(tablolar['urun_karar_ozeti'])} ürün.\nRapor: {hedef / 'Rapor.md'}"
     )
-    return dict(cikti_klasoru=cikti, veri=veri, tablolar=tablolar, kayit=meta)
+    return dict(cikti_klasoru=hedef, veri=veri, tablolar=tablolar, kayit=meta)

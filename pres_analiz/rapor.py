@@ -107,12 +107,12 @@ def _karar_ozeti(veri, siralar, minimum):
     return lines
 
 
-def raporu_yaz(veri, tablolar, cikti, minimum, katsayi):
+def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
     p = Path(cikti)
     lines = [
         "# Ürün–makine–C sıralaması",
         "",
-        f"Kaynak: `{p.name}`. {veri['kaynak_satir_sayisi']} kaynak satırı; {len(veri['uzun'])} sayısal ölçüm.",
+        f"Kaynak: `{kaynak_adi or p.name}`. {veri['kaynak_satir_sayisi']} kaynak satırı; {len(veri['uzun'])} sayısal ölçüm.",
         "",
         *_karar_ozeti(veri, tablolar["kategori_siralamasi"], minimum),
         "## Sıralama yöntemi",
@@ -274,9 +274,7 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi):
             "## İzlenebilirlik",
             "",
             "Ham ölçümlerde kaynak CSV kayıt numarası, liste konumu, makine, ürün ve kategori korunur. "
-            "Liste konumu zaman değildir. Eksiklerin yerine sıfır konmaz, uç ölçümler silinmez. "
-            "Kaynak kopyası ve SHA-256, ayarlar ve sürümler `calisma_kaydi.json` içindedir. "
-            "Dosya adındaki benzersiz çalışma kimliği eski sonuçların üzerine yazılmasını önler.",
+            "Liste konumu zaman değildir. Eksiklerin yerine sıfır konmaz, uç ölçümler silinmez.",
         ]
     )
     (p / "Rapor.md").write_text("\n".join(lines), encoding="utf-8")

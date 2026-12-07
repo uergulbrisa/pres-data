@@ -40,7 +40,7 @@ python -m pres_analiz "veri/uretim.csv"
 
 ## Raporu okuma
 
-Her çalışma `analiz_ciktilari/` altında benzersiz bir klasör açar. İlk olarak `Rapor.md` dosyasını açın.
+Her çalışma sonuçları doğrudan `analiz_ciktilari/` içine yazar ve önceki sonuçları günceller. İlk olarak `analiz_ciktilari/Rapor.md` dosyasını açın.
 
 | Soru | Çıktı |
 |---|---|
@@ -48,7 +48,7 @@ Her çalışma `analiz_ciktilari/` altında benzersiz bir klasör açar. İlk ol
 | Bu ürün için en iyi ve en kötü makine–C seçeneği hangisi? | `urun_karar_ozeti.csv` |
 | Aynı ürün ve C altında makineler nasıl farklılaşıyor? | `makineler_arasi_farklar.csv` |
 | İki dosyada aynı makine–ürün–C için D nasıl değişti? | `--referans` ile `kaynak_farklari.csv`. Fark güncel eksi referanstır. Karşılaştırma için iki dosyada da aynı D birimi ve kod tanımları kullanılmalıdır. |
-| Hangi ölçümler hesaba girdi? | `ham_olcumler.csv`, `veri_kalitesi.csv`, kaynak CSV kopyası ve `calisma_kaydi.json` |
+| Hangi ölçümler hesaba girdi? | `ham_olcumler.csv`, `veri_kalitesi.csv` |
 
 Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25 × Q75 + 0,15 × P90** olarak hesaplanır. Medyan tipik D değerini, IQR orta %50’nin genişliğini, P90 yüksek D kuyruğunu açıklar. Eşit skorlu adaylar aynı sırayı paylaşır. Üçten az ölçüm içeren hücreler görünür ve sıra almaz. Genel sonuç üretim karışımından etkilenir. Zaman damgası ve parti sırası olmadan yayılım yalnız gözlenen dağılımı tanımlar.
 

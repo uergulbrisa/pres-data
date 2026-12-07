@@ -2,7 +2,6 @@
 
 import ast
 import csv
-import json
 import math
 import os
 import statistics
@@ -156,12 +155,10 @@ class BestTests(unittest.TestCase):
         write_csv(f, [["M1", "P", "[1,error,3]", "[]", "[]"]])
         with self.assertRaises(ValueError):
             NS["analizi_calistir"](f, self.p / "runs", grafik=False, excel=False)
-        out = next((self.p / "runs").iterdir())
+        out = self.p / "runs"
         self.assertTrue((out / "okuma_hatalari.csv").is_file())
         self.assertFalse((out / "urun_makine_c_siralamasi.csv").exists())
-        self.assertEqual(
-            json.loads((out / "calisma_kaydi.json").read_text(encoding="utf-8"))["durum"], "hata"
-        )
+        self.assertFalse((out / "calisma_kaydi.json").exists())
 
     def test_alternate_schema_duplicate_keys_and_source_positions(self):
         f = self.p / "alt.csv"
@@ -205,11 +202,17 @@ class BestTests(unittest.TestCase):
         f = self.p / "small.csv"
         write_csv(f, [["M1", "P", "[0,10,20]", "[5,5,5]", "[]"], ["M2", "P", "[20,30,40]", "[4,4,4]", "[1]"]])
         a = NS["analizi_calistir"](f, self.p / "runs", grafik=True, detay=True, excel=False)
-        b = NS["analizi_calistir"](f, self.p / "runs", grafik=False, excel=False)
-        self.assertNotEqual(a["cikti_klasoru"], b["cikti_klasoru"])
+        out = self.p / "runs"
+        self.assertEqual(len(list((out / "grafikler").glob("*.png"))), 9)
+        b = NS["analizi_calistir"](f, out, grafik=False, excel=False, referans_csv=f)
+        self.assertEqual(a["cikti_klasoru"], out)
+        self.assertEqual(b["cikti_klasoru"], out)
         self.assertEqual(a["kayit"]["sayisal_olcum"], 13)
-        self.assertTrue((a["cikti_klasoru"] / "Rapor.md").is_file())
-        self.assertEqual(len(list((a["cikti_klasoru"] / "grafikler").glob("*.png"))), 9)
+        self.assertTrue((out / "Rapor.md").is_file())
+        self.assertTrue((out / "kaynak_farklari.csv").is_file())
+        self.assertFalse(any(p.is_dir() for p in out.iterdir()))
+        self.assertFalse((out / "kaynak.csv").exists())
+        self.assertFalse((out / "calisma_kaydi.json").exists())
 
 
 if __name__ == "__main__":
