@@ -105,7 +105,7 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
         "",
         ONERI_KURALI,
         "",
-        _markdown_tablo(tablolar["kategori_onerileri"], ["Makine", "Ürün", "Karar", "Önerilen kategori", "Gerekçe"]),
+        _markdown_tablo(tablolar["kategori_onerileri"], ["Makine", "Ürün", "Karar", "Deneme adayı", "Önerilen kategori", "Gerekçe"]),
         "",
         *_karar_ozeti(veri, tablolar["kategori_siralamasi"], minimum),
         "## Sıralama yöntemi",

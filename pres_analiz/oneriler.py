@@ -16,13 +16,14 @@ def _olcum_gunu(ham):
         return None
 
 
-ASGARI_ORTAK_GUN = 5
+ASGARI_DENEME_GUNU = 2
 ONERI_KURALI = (
-    f"Kontrollü deneme için dört kategori aynı makine ve üründe karşılaştırılır. Tek skor liderinin "
-    "tüm ölçümlerde medyanı en düşük ve orta %50 genişliği (IQR) en dar olmalıdır. "
-    f"Dört kategorinin ölçüldüğü en az {ASGARI_ORTAK_GUN} gün aranır. Liderin günlük medyanı bu günlerin "
-    "her birinde bütün rakiplerinden düşük olmalıdır. Beş gün bir uygulama eşiğidir. "
-    "Parti ve vardiya etkileri sürebilir. Kalıcı seçimden önce benzer koşullarda tekrar doğrulayın."
+    "En az iki kategori ölçüm eşiğini geçtiğinde medyan ve orta %50 genişliği (IQR) karşılaştırılır. "
+    "Bir rakip iki ölçütte de en az aday kadar iyi ve birinde daha iyiyse aday elenir. "
+    "Kalanlar arasından mevcut skorda tek başına önde olan kategori deneme adayıdır. "
+    "Uygun kategorilerin birlikte ölçüldüğü en az iki günün en az üçte ikisinde adayın günlük "
+    "medyanı tüm rakiplerinden düşükse kontrollü deneme önerilir. Tarih desteği sınırlıysa "
+    "aday karşılaştırmalı ölçüm için gösterilir. Bu eşikler uygulama tercihidir."
 )
 
 
@@ -36,30 +37,39 @@ def kategori_onerileri(uzun, siralar):
     satirlar = []
     for (makine, urun), grup in ciftler.groupby(["makine", "urun"]):
         uygun = grup.dropna(subset=["sira"])
-        liderler = uygun[uygun.sira == 1]
-        ortak = gunluk.get((makine, urun), pd.DataFrame()).reindex(columns=grup.kategori).dropna()
+        ortak = gunluk.get((makine, urun), pd.DataFrame()).reindex(columns=uygun.kategori).dropna()
         satir = {"Makine": makine, "Ürün": urun, "Karar": "Seçimi ertele", "Önerilen kategori": "",
-                 "Uygun kategori": len(uygun), "Ortak gün": len(ortak), "Üstün gün": None,
-                 "En küçük günlük fark": None}
-        if len(uygun) != 4:
-            gerekce = f"Dört kategoriden {len(uygun)} tanesi ölçüm eşiğini geçti."
-        elif len(liderler) != 1:
-            gerekce = "Skor birinciliği paylaşılıyor."
+                 "Deneme adayı": "", "Uygun kategori": len(uygun), "Ortak gün": len(ortak) if len(uygun) >= 2 else 0,
+                 "Üstün gün": None, "En küçük günlük fark": None}
+        if len(uygun) < 2:
+            gerekce = f"{len(uygun)} kategori ölçüm eşiğini geçti. Karşılaştırma için en az iki kategori gerekli."
         else:
-            lider = liderler.iloc[0]
-            kat = lider.kategori
-            if lider.medyan > uygun.medyan.min() or lider.iqr > uygun.iqr.min():
-                gerekce = f"{kat} skor lideri. En düşük medyan ve en dar yayılım birlikte sağlanmadı."
-            elif len(ortak) < ASGARI_ORTAK_GUN:
-                gerekce = f"{kat} düşük ve az değişken. Dört kategoride {len(ortak)} ortak gün var."
+            adaylar = []
+            for aday in uygun.itertuples():
+                daha_iyi = ((uygun.medyan <= aday.medyan) & (uygun.iqr <= aday.iqr)
+                            & ((uygun.medyan < aday.medyan) | (uygun.iqr < aday.iqr)))
+                if not daha_iyi.any():
+                    adaylar.append(aday.kategori)
+            kalan = uygun[uygun.kategori.isin(adaylar)]
+            birinci = kalan[kalan.sira == kalan.sira.min()]
+            if len(birinci) > 1:
+                gerekce = f"{', '.join(birinci.kategori)} aynı skor sırasında. Aynı koşullarda karşılaştırın."
             else:
-                fark = ortak.drop(columns=kat).min(axis=1) - ortak[kat]
-                galibiyet = int((fark > 0).sum())
-                satir["Üstün gün"] = galibiyet
-                satir["En küçük günlük fark"] = fark.min()
-                gerekce = f"{kat}, {len(ortak)} ortak günün {galibiyet} tanesinde en düşük günlük medyana sahip."
-                if galibiyet == len(ortak):
-                    satir.update({"Karar": "Kontrollü dene", "Önerilen kategori": kat})
-                    gerekce += f" En yakın rakiple en küçük günlük fark {fark.min():.4g} ölçüm birimi."
+                aday = birinci.iloc[0]
+                kat = aday.kategori
+                satir.update({"Karar": "Karşılaştırmalı ölç", "Deneme adayı": kat})
+                gerekce = (f"{len(uygun)} uygun kategori içinde aday {kat}. Medyan {aday.medyan:.4g} "
+                           f"(en düşük {uygun.medyan.min():.4g}), IQR {aday.iqr:.4g} "
+                           f"(en dar {uygun.iqr.min():.4g}). ")
+                if len(ortak):
+                    fark = ortak.drop(columns=kat).min(axis=1) - ortak[kat]
+                    galibiyet = int((fark > 0).sum())
+                    satir["Üstün gün"] = galibiyet
+                    satir["En küçük günlük fark"] = fark.min()
+                    gerekce += f"{len(ortak)} ortak günün {galibiyet} tanesinde en düşük günlük medyan."
+                    if len(ortak) >= ASGARI_DENEME_GUNU and 3 * galibiyet >= 2 * len(ortak):
+                        satir.update({"Karar": "Kontrollü dene", "Önerilen kategori": kat})
+                else:
+                    gerekce += "Ortak gün yok. Adayı rakipleriyle aynı gün ölçün."
         satirlar.append(dict(satir, Gerekçe=gerekce))
     return pd.DataFrame(satirlar)
