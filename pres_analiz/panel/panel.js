@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const names = {overview:"Genel bakış", charts:"Grafikler", decisions:"Kategori kararları", files:"Çıktılar"};
 const roles = {makine:"Makine kodu", urun:"Ürün kodu", kategori:"Kategori", olcum:"Ölçüm"};
-const metrics = {medyan:"Medyan", iqr:"Yayılım (IQR)", istikrar_skoru:"Skor", adet:"Ölçüm adedi"};
+const metrics = {medyan:"Medyan", iqr:"Yayılım (IQR)", p90:"Yüksek ölçüm (P90)", istikrar_skoru:"Skor", adet:"Ölçüm adedi"};
 const number = new Intl.NumberFormat("tr-TR",{maximumSignificantDigits:6});
 const fmt = v => v == null ? "—" : number.format(v);
 let decisionType="";
@@ -63,7 +63,13 @@ function chart(rows) {
   const e=card("Kategori karşılaştırması"), select=node("select");
   select.setAttribute("aria-label","Grafik ölçütü");options(select,Object.entries(metrics)); select.value=metric;
   select.onchange=()=>{metric=select.value;render();};e.firstChild.append(select);
-  const descriptions={medyan:"Tipik ölçüm düzeyi. Düşük değer tercih edilir.",iqr:"Ortadaki ölçümlerin %50’sinin genişliği. Küçük değer daha dar yayılım gösterir.",istikrar_skoru:"Ölçüm dağılımından hesaplanan skor. Küçük değer daha iyi sırayı gösterir.",adet:"Seçili kapsamdaki sayısal ölçümlerin adedi."};
+  const descriptions={
+    medyan:"Ölçümler küçükten büyüğe sıralandığında ortadaki değeri gösterir. Daha düşük medyan, daha düşük tipik ölçüm demektir.",
+    iqr:"Ortadaki %50’lik ölçüm grubunun genişliğidir. IQR küçüldükçe bu ölçümler birbirine yaklaşır.",
+    p90:"Ölçümlerin 90. yüzdeliğidir. Medyanları yakın kategorilerde P90 değerini karşılaştırarak yüksek ölçümlerin hangi kategoride daha yukarı çıktığını görebilirsin.",
+    istikrar_skoru:"Ölçüm dağılımını tek sayıda özetler. Düşük skor sıralamada avantaj sağlar. Deneme kararı için medyan ve yayılım da karşılaştırılır.",
+    adet:"Seçtiğin makine ve ürün kapsamındaki ölçüm sayısını kategori başına gösterir."
+  };
   e.append(node("p",descriptions[metric]));
   const bars=node("div",null,"bars"), eligible=rows.filter(r=>r[metric]!=null);
   const low=Math.min(0,...eligible.map(r=>r[metric])), high=Math.max(0,...eligible.map(r=>r[metric]));
@@ -94,7 +100,7 @@ function decisionCard(rows,full) {
     };
     label.append(select);
     e.firstChild.append(label);
-    e.append(node("p","Her karar ilgili makine ve üründeki tüm uygun kategorileri karşılaştırır. Kategori filtresi deneme adayını seçer."));
+    e.append(node("p","Kararlar aynı makine ve üründe yeterli ölçümü olan kategorilere dayanır. Kategori seçersen yalnızca o kategorinin deneme adayı olduğu satırları görürsün."));
     e.append(table(["Makine","Ürün","Karar","Deneme adayı","Gerekçe"],visible.map(r=>[r.Makine,r["Ürün"],r.Karar,r["Deneme adayı"]||"—",r["Gerekçe"]])));
   } else {
     for(const r of visible){
@@ -120,10 +126,8 @@ function render() {
     for(const [label,v] of [["Ölçüm sayısı",rows.reduce((n,r)=>n+r.adet,0)],["Makine",values(pairs,"makine").length],["Ürün",values(pairs,"urun").length],["Kategori",rows.length]]){
       const stat=node("div",null,"stat");stat.append(node("small",label),node("strong",fmt(v)));stats.append(stat);
     }
-    const g=node("div",null,"grid"), left=node("div");
-    const summary=card("Ölçüm özeti");
-    summary.append(table(["Kategori","Adet","Medyan","IQR","Skor"],rows.map(r=>[r.kategori,...["adet","medyan","iqr","istikrar_skoru"].map(k=>fmt(r[k]))])));
-    left.append(chart(rows),summary);g.append(left,decisionCard(decisions,false));out.append(stats,g);
+    const g=node("div",null,"grid");
+    g.append(chart(rows),decisionCard(decisions,false));out.append(stats,g);
   }else if(page==="decisions")out.append(decisionCard(decisions,true));
   else if(page==="charts"){
     out.append(chart(rows));

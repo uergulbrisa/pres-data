@@ -2,11 +2,15 @@ import pandas as pd
 
 
 ONERI_KURALI = (
-    "En az iki kategori ölçüm eşiğini geçtiğinde medyan ve orta %50 genişliği (IQR) karşılaştırılır. "
-    "Bir rakip iki ölçütte de en az aday kadar iyi ve birinde daha iyiyse aday elenir. "
-    "Kalanlar arasından mevcut skorda tek başına önde olan kategori deneme adayıdır. "
-    "Aday her rakibe karşı medyan ve IQR bakımından en az onun kadar iyi, en az bir ölçütte "
-    "daha iyiyse kontrollü deneme önerilir. Diğer durumlarda aday karşılaştırmalı ölçüm için gösterilir."
+    "Aynı makine ve üründe yeterli ölçümü olan kategoriler karşılaştırılır. "
+    "Medyan tipik ölçümü, IQR ise ortadaki %50’lik ölçüm grubunun genişliğini gösterir. "
+    "Her ikisinin de düşük olması tercih edilir. Başka bir kategori aynı veya daha düşük medyanı "
+    "daha dar yayılımla sunuyorsa ya da aynı yayılımda daha düşük medyan veriyorsa önce o kategori tercih edilir. "
+    "Kalanlar arasında skor sırası en iyi olan aday seçilir. "
+    "‘Kontrollü dene’ için aday her rakiple ayrı karşılaştırılır. "
+    "Aday daha düşük tipik ölçüm veriyorsa yayılımı rakibinden geniş olmamalıdır. "
+    "Tipik ölçümleri eşitse adayın yayılımı daha dar olmalıdır. "
+    "‘Karşılaştırmalı ölç’ gerekçesinde ayrıca ölçülmesi gereken kategoriler belirtilir."
 )
 
 
@@ -38,16 +42,34 @@ def kategori_onerileri(siralar):
                 aday = birinci.iloc[0]
                 kat = aday.kategori
                 satir.update({"Karar": "Karşılaştırmalı ölç", "Deneme adayı": kat})
-                gerekce = (f"{len(uygun)} uygun kategori içinde aday {kat}. Medyan {aday.medyan:.4g} "
-                           f"(en düşük {uygun.medyan.min():.4g}), IQR {aday.iqr:.4g} "
-                           f"(en dar {uygun.iqr.min():.4g}). ")
+                medyan = f"{aday.medyan:.6g}".replace(".", ",")
+                iqr = f"{aday.iqr:.6g}".replace(".", ",")
+                gerekce = f"{kat} için medyan {medyan}, yayılım (IQR) {iqr}. "
                 rakipler = uygun[uygun.kategori != kat]
                 ustun = ((aday.medyan <= rakipler.medyan) & (aday.iqr <= rakipler.iqr)
                          & ((aday.medyan < rakipler.medyan) | (aday.iqr < rakipler.iqr)))
                 if ustun.all():
                     satir.update({"Karar": "Kontrollü dene", "Önerilen kategori": kat})
-                    gerekce += "Her rakibe karşı iki ölçütten en az birinde üstün."
+                    for kosul, aciklama in [
+                        ((rakipler.medyan > aday.medyan) & (rakipler.iqr > aday.iqr),
+                         "ile karşılaştırıldığında hem tipik ölçümü daha düşük hem de yayılımı daha dar"),
+                        (rakipler.iqr == aday.iqr, "ile yayılımı aynı, tipik ölçümü daha düşük"),
+                        (rakipler.medyan == aday.medyan, "ile tipik ölçümü aynı, yayılımı daha dar"),
+                    ]:
+                        isimler = ", ".join(rakipler.loc[kosul, "kategori"])
+                        if isimler:
+                            gerekce += f"{isimler} {aciklama}. "
+                    gerekce = gerekce.rstrip()
                 else:
-                    gerekce += "Düzey ve yayılım açısından diğer adaylarla karşılaştırın."
+                    for kosul, aciklama in [
+                        (rakipler.medyan < aday.medyan, "daha düşük tipik ölçüm veriyor"),
+                        (rakipler.iqr < aday.iqr, "daha dar yayılım gösteriyor"),
+                        ((rakipler.medyan == aday.medyan) & (rakipler.iqr == aday.iqr),
+                         "aynı medyan ve yayılıma sahip"),
+                    ]:
+                        isimler = ", ".join(rakipler.loc[kosul, "kategori"])
+                        if isimler:
+                            gerekce += f"{isimler} {aciklama}. "
+                    gerekce += "Bu kategorileri aynı koşullarda ölçün."
         satirlar.append(dict(satir, Gerekçe=gerekce))
     return pd.DataFrame(satirlar)
