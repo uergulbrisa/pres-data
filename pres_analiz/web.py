@@ -4,6 +4,7 @@ import asyncio
 import csv
 import io
 import json
+import re
 import secrets
 import shutil
 import tempfile
@@ -17,7 +18,7 @@ from tornado.httpserver import HTTPServer
 from tornado.ioloop import PeriodicCallback
 
 from .hafiza import arsiv, grup_ozetleri, kaydet, proje_hafizasi
-from . import ORNEK_CSV, analizi_calistir
+from . import analizi_calistir
 from .yapilandirma import CSV_SUTUNLARI
 from .veri import CsvHucreHatasi
 
@@ -45,7 +46,7 @@ def analiz(kaynak, hedef, ayirac=",", sutunlar=None, hafiza=None, sahip=None):
 
 class Sayfa(tornado.web.RequestHandler):
     def get(self):
-        if not self.get_cookie("hafiza_sahibi"):
+        if not re.fullmatch(r"[a-f0-9]{64}", self.get_cookie("hafiza_sahibi", "")):
             self.set_cookie("hafiza_sahibi", secrets.token_hex(32), httponly=True, samesite="Strict", expires_days=3650)
         self.xsrf_token
         self.set_header("Content-Type", "text/html; charset=utf-8")
@@ -62,6 +63,14 @@ class API(tornado.web.RequestHandler):
         mesaj = exc.log_message if isinstance(exc, tornado.web.HTTPError) else None
         self.finish({"hata": mesaj or self._reason})
 
+    def hafiza_sahibi(self):
+        if self.settings["yerel_proje"] and self.request.host_name.lower() in ("localhost", "127.0.0.1", "[::1]", "::1"):
+            return None
+        sahip = self.get_cookie("hafiza_sahibi")
+        if not re.fullmatch(r"[a-f0-9]{64}", sahip or ""):
+            raise tornado.web.HTTPError(400, "Hafızaya erişmek için paneli yeniden açın.")
+        return sahip
+
     def csv_al(self):
         uploads = self.request.files.get("csv", [])
         if len(uploads) != 1 or not uploads[0].body:
@@ -74,7 +83,7 @@ class Hafiza(API):
         id_metni = self.get_query_argument("id", "")
         try:
             secilen = int(id_metni) if id_metni else None
-            sonuc = await asyncio.to_thread(arsiv, self.settings["hafiza"], self.get_cookie("hafiza_sahibi"), secilen)
+            sonuc = await asyncio.to_thread(arsiv, self.settings["hafiza"], self.hafiza_sahibi(), secilen)
         except (KeyError, ValueError):
             raise tornado.web.HTTPError(404, "Kayıt bulunamadı.")
         self.write(sonuc)
@@ -103,11 +112,6 @@ class Basliklar(API):
         self.write(dict(baslik=baslik, ayirac=ayirac, varsayilan=CSV_SUTUNLARI))
 
 
-class Ornek(API):
-    def get(self):
-        self.write(self.settings["ornek"])
-
-
 class Calistir(API):
     async def post(self):
         dosya = self.csv_al()
@@ -120,9 +124,7 @@ class Calistir(API):
                 raise ValueError
         except ValueError:
             raise tornado.web.HTTPError(400, "Dört alanı CSV sütunlarıyla eşleştirin.")
-        sahip = self.get_cookie("hafiza_sahibi")
-        if not sahip:
-            raise tornado.web.HTTPError(400, "Hafıza için tarayıcı çerezlerini etkinleştirip sayfayı yenileyin.")
+        sahip = self.hafiza_sahibi()
         kimlik = secrets.token_hex(20)
         hedef = self.settings["kok"] / kimlik
         hedef.mkdir()
@@ -158,7 +160,6 @@ class Dosya(tornado.web.StaticFileHandler):
 async def baslat(adres, port, hafiza):
     with tempfile.TemporaryDirectory() as gecici, ThreadPoolExecutor(max_workers=1) as worker:
         kok = Path(gecici)
-        ornek = dict(analiz(ORNEK_CSV, kok / "ornek"), kimlik="ornek", kaynak=ORNEK_CSV.name)
         sureler = {}
         def temizle():
             for kimlik, an in list(sureler.items()):
@@ -166,10 +167,10 @@ async def baslat(adres, port, hafiza):
                     shutil.rmtree(kok / kimlik, ignore_errors=True)
                     del sureler[kimlik]
         app = tornado.web.Application([
-            (r"/", Sayfa), (r"/api/hafiza", Hafiza), (r"/api/ornek", Ornek), (r"/api/basliklar", Basliklar), (r"/api/analiz", Calistir),
-            (r"/dosya/((?:[a-f0-9]{40}|ornek)/(?:okuma_hatalari\.csv|analiz_tablolari\.xlsx|kategori_onerileri\.csv|Rapor\.md|grafikler/[a-zA-Z0-9_]+\.png))", Dosya, {"path": gecici}),
+            (r"/", Sayfa), (r"/api/hafiza", Hafiza), (r"/api/basliklar", Basliklar), (r"/api/analiz", Calistir),
+            (r"/dosya/([a-f0-9]{40}/(?:okuma_hatalari\.csv|analiz_tablolari\.xlsx|kategori_onerileri\.csv|Rapor\.md|grafikler/[a-zA-Z0-9_]+\.png))", Dosya, {"path": gecici}),
             (r"/panel/(panel\.(?:css|js))", tornado.web.StaticFileHandler, {"path": str(PANEL)}),
-        ], xsrf_cookies=True, hafiza=hafiza, kok=kok, worker=worker, ornek=ornek, sureler=sureler)
+        ], xsrf_cookies=True, hafiza=hafiza, kok=kok, worker=worker, yerel_proje=adres in ("localhost", "127.0.0.1", "::1"), sureler=sureler)
         HTTPServer(app, max_buffer_size=LIMIT + 65536, max_body_size=LIMIT + 65536).listen(port, address=adres)
         PeriodicCallback(temizle, 60000).start()
         print(f"Panel hazır: http://{adres}:{port}", flush=True)

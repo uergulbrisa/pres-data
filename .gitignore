@@ -22,3 +22,5 @@ ayarlar.py
 # Yerel analiz hafızası
 hafiza.sqlite3
 hafiza.sqlite3-*
+hafiza.sqlite
+hafiza.sqlite-*

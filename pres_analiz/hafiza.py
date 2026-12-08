@@ -17,6 +17,8 @@ YONTEM = 2
 
 def proje_hafizasi(hedef, eski):
     """Varsayılan arşivi ilk geçişte tutarlı bir SQLite yedeğinden oluştur."""
+    if not hedef.exists() and hedef.with_suffix(".sqlite").is_file():
+        return hedef.with_suffix(".sqlite")
     if hedef.exists() or not eski.is_file():
         return hedef
     with tempfile.NamedTemporaryFile(dir=hedef.parent, prefix=hedef.name + "-", delete=False) as dosya:
@@ -59,7 +61,7 @@ def grup_ozetleri(uzun, siralar, oneriler):
 
 def _eski_skorlari_guncelle(conn, sahip):
     # Eski oyları yeni oylarla karşılaştırmadan önce özgün ölçümlerden hesapla.
-    ids = conn.execute("SELECT id FROM analiz WHERE sahip=? AND yontem=1", (sahip,)).fetchall()
+    ids = conn.execute("SELECT id FROM analiz WHERE (? IS NULL OR sahip=?) AND yontem=1", (sahip, sahip)).fetchall()
     if not ids:
         return
     conn.execute("BEGIN IMMEDIATE")
@@ -96,6 +98,14 @@ def kaydet(db, sahip, ad, icerik, ayirac, sutunlar, gruplar):
             ayar TEXT NOT NULL, ad TEXT NOT NULL, csv BLOB NOT NULL, ozet TEXT NOT NULL,
             UNIQUE(sahip, yontem, sha, ayar))""")
         _eski_skorlari_guncelle(conn, sahip)
+        if sahip is None:
+            if not conn.in_transaction:
+                conn.execute("BEGIN IMMEDIATE")
+            onceki = conn.execute("SELECT id FROM analiz WHERE yontem=? AND sha=? AND ayar=? ORDER BY id LIMIT 1",
+                                  (YONTEM, sha, ayar)).fetchone()
+            if onceki:
+                return onceki[0]
+            sahip = "proje"
         conn.execute("""INSERT INTO analiz (sahip,yontem,sha,ayar,ad,csv,ozet) VALUES (?,?,?,?,?,?,?)
                         ON CONFLICT(sahip,yontem,sha,ayar) DO NOTHING""",
                      (sahip, YONTEM, sha, ayar, ad, icerik, json.dumps(gruplar, ensure_ascii=False)))
@@ -152,12 +162,12 @@ def arsiv(db, sahip, secilen=None):
     with closing(sqlite3.connect(db, timeout=30)) as conn, conn:
         _eski_skorlari_guncelle(conn, sahip)
         dosyalar = [dict(id=i, ad=ad) for i, ad in conn.execute(
-            "SELECT id,ad FROM analiz WHERE sahip=? AND yontem=? ORDER BY id DESC", (sahip, YONTEM))]
+            "SELECT id,ad FROM analiz WHERE (? IS NULL OR sahip=?) AND yontem=? ORDER BY id DESC", (sahip, sahip, YONTEM))]
         if not dosyalar:
             return dict(dosyalar=[], gruplar=[], secilen=None)
         secilen = dosyalar[0]["id"] if secilen is None else secilen
-        kayit = conn.execute("SELECT sha,ozet FROM analiz WHERE sahip=? AND id=? AND yontem=?",
-                             (sahip, secilen, YONTEM)).fetchone()
+        kayit = conn.execute("SELECT sha,ozet FROM analiz WHERE (? IS NULL OR sahip=?) AND id=? AND yontem=?",
+                             (sahip, sahip, secilen, YONTEM)).fetchone()
         if not kayit:
             raise KeyError(secilen)
         sha, ozet = kayit
@@ -167,8 +177,8 @@ def arsiv(db, sahip, secilen=None):
         yetersiz = 0
         anahtarlar = {(g["makine"], g["urun"]) for g in gruplar}
         for eski_id, onceki_sha, eski in conn.execute(
-                "SELECT id,sha,ozet FROM analiz WHERE sahip=? AND yontem=? ORDER BY id",
-                (sahip, YONTEM)):
+                "SELECT id,sha,ozet FROM analiz WHERE (? IS NULL OR sahip=?) AND yontem=? ORDER BY id",
+                (sahip, sahip, YONTEM)):
             for grup in json.loads(eski):
                 if not _siralama_say(ozetler, grup, onceki_sha):
                     yetersiz += 1
