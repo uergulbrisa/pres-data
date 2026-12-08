@@ -152,18 +152,18 @@ function load(result) {
   ["machine","product","category"].forEach(id=>$(id).value="");
   updateFilters();changePage("overview");
 }
-function status(message,error=false) {$("status").textContent=message;$("status").classList.toggle("error",error);}
+function status(message,error=false) {$("errors").hidden=true;$("errors").replaceChildren();$("status").textContent=message;$("status").classList.toggle("error",error);}
 async function post(path,body) {
   const cookie=document.cookie.split("; ").find(c=>c.startsWith("_xsrf="));
   if(cookie)body.set("_xsrf",decodeURIComponent(cookie.slice(6)));
   const res=await fetch(path,{method:"POST",body});
-  if(!res.ok){const err=await res.json().catch(()=>({}));throw Error(err.hata||("İstek tamamlanamadı ("+res.status+")."));}
+  if(!res.ok){const err=await res.json().catch(()=>({}));throw Object.assign(new Error(err.hata||("İstek tamamlanamadı ("+res.status+").")),{details:err});}
   return res.json();
 }
 async function inspect(){
   const current=++revision, file=$("csv").files[0];
   $("mapping").replaceChildren();$("run").disabled=true;
-  if(!file)return;
+  if(!file){status("Bir CSV dosyası seçin.");return;}
   if(file.size>32*1024*1024){status("Dosya 32 MB sınırını aşıyor.",true);return;}
   status("Sütunlar okunuyor…");
   const form=new FormData();form.set("csv",file);form.set("ayirac",$("sep").value==="tab"?"\t":$("sep").value);
@@ -185,7 +185,17 @@ $("form").onsubmit=async e=>{
   const body=new FormData();body.set("csv",$("csv").files[0]);body.set("ayirac",separator);body.set("sutunlar",JSON.stringify(cols));
   busy=true;Array.from($("form").elements).forEach(el=>el.disabled=true);status("Analiz çalışıyor. Tablolar ve grafikler hazırlanıyor…");
   try{load(await post("/api/analiz",body));$("dialog").close();}
-  catch(err){status(err.message,true);}
+  catch(err){
+    status(err.message,true);
+    if(err.details?.ornekler?.length){
+      const box=$("errors"), rows=err.details.ornekler;
+      box.append(node("p","İlk "+rows.length+" hata aşağıda. CSV başlığı 1. kayıt sayılır."),
+        table(["Kayıt","Sütun","CSV’deki değer","Neden"],rows.map(r=>[
+          r.kaynak_kayit_no,r.sutun,JSON.stringify(r.ham_hucre),r.hata])));
+      const link=node("a","Tüm hataları CSV olarak indir","download");
+      link.href=err.details.rapor;link.download="okuma_hatalari.csv";box.append(link);box.hidden=false;
+    }
+  }
   finally{busy=false;Array.from($("form").elements).forEach(el=>el.disabled=false);}
 };
 $("upload").onclick=()=>$("dialog").showModal();$("close").onclick=()=>$("dialog").close();

@@ -10,7 +10,7 @@ from .istatistik import karsilastirmalari_hazirla
 from .karsilastir import kaynak_farklari
 from .oneriler import kategori_onerileri
 from .rapor import raporu_yaz
-from .veri import veriyi_hazirla
+from .veri import CsvHucreHatasi, veriyi_hazirla
 
 
 def analizi_calistir(
@@ -51,11 +51,11 @@ def analizi_calistir(
     def oku(dosya, klasor):
         try:
             return veriyi_hazirla(dosya, klasor, *okuma_ayarlari)
-        except ValueError as exc:
+        except CsvHucreHatasi as exc:
             hatalar = klasor / "okuma_hatalari.csv"
             if hatalar.exists() and (hedef / hatalar.name).resolve() not in girdiler:
                 hatalar.replace(hedef / hatalar.name)
-                raise ValueError(f"{dosya}: Okuma hataları için {hedef / hatalar.name}") from exc
+                raise CsvHucreHatasi(exc.adet, exc.ornekler, hedef / hatalar.name) from exc
             raise
 
     with TemporaryDirectory(dir=hedef) as gecici:

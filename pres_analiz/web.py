@@ -18,6 +18,7 @@ from tornado.ioloop import PeriodicCallback
 
 from . import ORNEK_CSV, analizi_calistir
 from .ayarlar import CSV_SUTUNLARI
+from .veri import CsvHucreHatasi
 
 matplotlib.use("Agg")
 PANEL = Path(__file__).with_name("panel")
@@ -110,9 +111,14 @@ class Calistir(API):
                     self.settings["worker"], analiz, kaynak, hedef, ayirac, sutunlar)
             self.settings["sureler"][kimlik] = time.monotonic()
             self.write(dict(sonuc, kimlik=kimlik, kaynak=kaynak.name))
+        except CsvHucreHatasi as exc:
+            self.settings["sureler"][kimlik] = time.monotonic()
+            self.set_status(400)
+            self.finish(dict(hata=f"{kaynak.name} dosyasında {exc.adet} hücre hatası bulundu.",
+                             ornekler=exc.ornekler, rapor=f"/dosya/{kimlik}/okuma_hatalari.csv"))
         except (ValueError, csv.Error) as exc:
             shutil.rmtree(hedef, ignore_errors=True)
-            raise tornado.web.HTTPError(400, str(exc).split("Bkz.")[0].strip())
+            raise tornado.web.HTTPError(400, str(exc))
         except Exception:
             shutil.rmtree(hedef, ignore_errors=True)
             raise
@@ -138,7 +144,7 @@ async def baslat(adres, port):
                     del sureler[kimlik]
         app = tornado.web.Application([
             (r"/", Sayfa), (r"/api/ornek", Ornek), (r"/api/basliklar", Basliklar), (r"/api/analiz", Calistir),
-            (r"/dosya/((?:[a-f0-9]{40}|ornek)/(?:analiz_tablolari\.xlsx|kategori_onerileri\.csv|Rapor\.md|grafikler/[a-zA-Z0-9_]+\.png))", Dosya, {"path": gecici}),
+            (r"/dosya/((?:[a-f0-9]{40}|ornek)/(?:okuma_hatalari\.csv|analiz_tablolari\.xlsx|kategori_onerileri\.csv|Rapor\.md|grafikler/[a-zA-Z0-9_]+\.png))", Dosya, {"path": gecici}),
             (r"/panel/(panel\.(?:css|js))", tornado.web.StaticFileHandler, {"path": str(PANEL)}),
         ], xsrf_cookies=True, kok=kok, worker=worker, ornek=ornek, sureler=sureler)
         HTTPServer(app, max_buffer_size=LIMIT + 65536, max_body_size=LIMIT + 65536).listen(port, address=adres)

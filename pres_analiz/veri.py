@@ -16,6 +16,13 @@ SAYI_DESENI = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\Z")
 EKSIK_METINLER = {"", "nan", "none", "null", "na", "n/a", "<na>"}
 
 
+class CsvHucreHatasi(ValueError):
+    def __init__(self, adet, ornekler, rapor):
+        self.adet = adet
+        self.ornekler = ornekler
+        super().__init__(f"{adet} hücre hatası bulundu. Ayrıntılar: {rapor}")
+
+
 def _sayisal_eleman(x):
     """Yalnız sayı veya açık eksik değer. Metnin içinden sayı avlanmaz."""
     if x is None:
@@ -222,23 +229,27 @@ def veriyi_hazirla(
     for idx, row in df.iterrows():
         makine, urun = row[m].strip(), row[u].strip()
         temel = dict(makine=makine, urun=urun, kaynak_kayit_no=int(idx) + 2)
-        if not makine or not urun or makine.lower() in EKSIK_METINLER or urun.lower() in EKSIK_METINLER:
-            hatalar.append(dict(**temel, kategori="", ham_hucre="", hata="Makine/ürün kimliği eksik."))
+        for sutun, kod in ((m, makine), (u, urun)):
+            if kod.lower() in EKSIK_METINLER:
+                hatalar.append(dict(**temel, kategori="", sutun=sutun, ham_hucre=row[sutun],
+                                    hata=f"{sutun} alanında geçerli bir kod yok."))
         grup = {f"grup_{i}": row[h].strip() for i, h in enumerate(hedefler)}
         kapsam.append(dict(makine=makine, urun=urun, **grup))
         hucreler = [(row[kategori_col].strip(), olcum_col)] if saha else katmap.items()
         for kat, col in hucreler:
             ham = row[col]
+            hata_sutunu = col
             try:
                 if saha:
                     if kat not in kategoriler:
+                        hata_sutunu = kategori_col
                         raise ValueError(f"Geçersiz kategori: {kat!r}. Beklenen: {kategoriler}")
                     deger = _sayisal_eleman(ham)
                     parsed = listeyi_ayristir([deger] if deger is not None else "")
                 else:
                     parsed = listeyi_ayristir(ham)
             except (ValueError, TypeError, OverflowError, RecursionError) as e:
-                hatalar.append(dict(**temel, kategori=kat, ham_hucre=ham, hata=str(e)))
+                hatalar.append(dict(**temel, kategori=kat, sutun=hata_sutunu, ham_hucre=row[hata_sutunu], hata=str(e)))
                 continue
             aday_adetler = [c for c in [f"adet_{kat}", f"{kat}_adet"] if not sutunlar and c in df]
             if len(aday_adetler) > 1:
@@ -274,9 +285,7 @@ def veriyi_hazirla(
     pd.DataFrame(kalite).to_csv(cikti / "veri_kalitesi.csv", index=False, encoding="utf-8-sig")
     if hatalar:
         pd.DataFrame(hatalar).to_csv(cikti / "okuma_hatalari.csv", index=False, encoding="utf-8-sig")
-        raise ValueError(
-            f"{len(hatalar)} hücre/kimlik hatası. Sıralama yapılmadı. Bkz. {cikti / 'okuma_hatalari.csv'}"
-        )
+        raise CsvHucreHatasi(len(hatalar), hatalar[:5], cikti / "okuma_hatalari.csv")
     kolonlar = ["makine", "urun", "kaynak_kayit_no"] + list(grup) + ["kategori", "deger", "liste_konumu"]
     uzun = pd.DataFrame(gozlemler, columns=kolonlar)
     kalite = pd.DataFrame(kalite)
