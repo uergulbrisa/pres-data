@@ -31,3 +31,26 @@ class HafizaTestleri(unittest.TestCase):
             self.assertEqual(oku(ekle("son","6"))["tahmin"], "")
             self.assertEqual(oku(ilk)["gecmis"],0)
             self.assertEqual(arsiv(db,"diger")["dosyalar"],[])
+
+    def test_proje_hafizasi_eski_arsivi_bir_kez_kopyalar(self):
+        import sqlite3
+        from contextlib import closing
+        from pres_analiz.hafiza import proje_hafizasi
+
+        with tempfile.TemporaryDirectory() as tmp:
+            eski = Path(tmp) / "eski.sqlite3"
+            hedef = Path(tmp) / "hafiza.sqlite3"
+            self.assertEqual(proje_hafizasi(hedef, eski), hedef)
+            self.assertFalse(hedef.exists())
+            with closing(sqlite3.connect(eski)) as kaynak:
+                kaynak.execute("CREATE TABLE deneme (id INTEGER)")
+                kaynak.execute("INSERT INTO deneme VALUES (1)")
+                kaynak.commit()
+            proje_hafizasi(hedef, eski)
+            with closing(sqlite3.connect(hedef)) as db:
+                self.assertEqual(db.execute("SELECT id FROM deneme").fetchall(), [(1,)])
+                db.execute("INSERT INTO deneme VALUES (2)")
+                db.commit()
+            proje_hafizasi(hedef, eski)
+            with closing(sqlite3.connect(hedef)) as db:
+                self.assertEqual(db.execute("SELECT id FROM deneme").fetchall(), [(1,), (2,)])

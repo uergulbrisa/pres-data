@@ -6,7 +6,7 @@ const metrics = {medyan:"Medyan", iqr:"IQR", p90:"P90", istikrar_skoru:"Skor", a
 const number = new Intl.NumberFormat("tr-TR",{maximumSignificantDigits:6});
 const fmt = v => v == null ? "—" : number.format(v);
 let decisionType="";
-let data, page="overview", metric="medyan", revision=0, separator=",", busy=false;
+let data, page="overview", metric="medyan", revision=0, busy=false;
 function node(tag, text, cls) {
   const e=document.createElement(tag);
   if(text!=null) e.textContent=text;
@@ -206,43 +206,91 @@ async function post(path,body) {
   if(!res.ok){const err=await res.json().catch(()=>({}));throw Object.assign(new Error(err.hata||("İstek tamamlanamadı ("+res.status+").")),{details:err});}
   return res.json();
 }
-async function inspect(){
-  const current=++revision, file=$("csv").files[0];
-  $("mapping").replaceChildren();$("run").disabled=true;
-  if(!file){status("Bir CSV dosyası seçin.");return;}
-  if(file.size>32*1024*1024){status("Dosya 32 MB sınırını aşıyor.",true);return;}
-  status("Sütunlar okunuyor…");
-  const form=new FormData();form.set("csv",file);form.set("ayirac",$("sep").value==="tab"?"\t":$("sep").value);
-  try{
-    const r=await post("/api/basliklar",form);if(current!==revision)return;separator=r.ayirac;
-    for(const [key,title] of Object.entries(roles)){
-      const label=node("label",title), select=node("select");select.id="map-"+key;select.required=true;
-      options(select,[["","Sütun seçin"],...r.baslik.filter(Boolean).map(h=>[h,h])]);
-      select.value=r.baslik.includes(r.varsayilan[key])?r.varsayilan[key]:"";
-      label.append(select);$("mapping").append(label);
-    }
-    $("run").disabled=false;status("Dört alanın CSV’deki karşılığını kontrol edin.");
-  }catch(e){if(current===revision)status(e.message,true);}
+let queue=[], batchResults=[];
+function showIssue(file,err){
+  const box=$("errors");
+  box.hidden=false;
+  box.append(node("p",file.name+" — "+err.message));
+  if(err.details?.ornekler?.length){
+    box.append(table(["Kayıt","Sütun","CSV’deki değer","Neden"],err.details.ornekler.map(r=>[
+      r.kaynak_kayit_no,r.sutun,JSON.stringify(r.ham_hucre),r.hata])));
+    const link=node("a","Hataları indir · "+file.name,"download");
+    link.href=err.details.rapor;link.download="okuma_hatalari.csv";box.append(link);
+  }
 }
-$("form").onsubmit=async e=>{
-  e.preventDefault();if(busy)return;
-  const cols=Object.fromEntries(Object.keys(roles).map(k=>[k,$("map-"+k).value]));
-  if(new Set(Object.values(cols)).size!==4){status("Her alan için ayrı bir sütun seçin.",true);return;}
-  const body=new FormData();body.set("csv",$("csv").files[0]);body.set("ayirac",separator);body.set("sutunlar",JSON.stringify(cols));
-  busy=true;Array.from($("form").elements).forEach(el=>el.disabled=true);status("Analiz çalışıyor. Tablolar ve grafikler hazırlanıyor…");
-  try{load(await post("/api/analiz",body));$("dialog").close();}
-  catch(err){
-    status(err.message,true);
-    if(err.details?.ornekler?.length){
-      const box=$("errors"), rows=err.details.ornekler;
-      box.append(node("p","İlk "+rows.length+" hata aşağıda. CSV başlığı 1. kayıt sayılır."),
-        table(["Kayıt","Sütun","CSV’deki değer","Neden"],rows.map(r=>[
-          r.kaynak_kayit_no,r.sutun,JSON.stringify(r.ham_hucre),r.hata])));
-      const link=node("a","Tüm hataları CSV olarak indir","download");
-      link.href=err.details.rapor;link.download="okuma_hatalari.csv";box.append(link);box.hidden=false;
+async function inspect(){
+  const current=++revision, files=Array.from($("csv").files), groups=new Map();
+  queue=[];
+  $("mapping").replaceChildren();$("run").disabled=true;
+  status(files.length?"Başlıklar okunuyor…":"CSV dosyalarını seçin.");
+  for(const [index,file] of files.entries()){
+    $("status").textContent=(index+1)+" / "+files.length+" · Başlıklar okunuyor: "+file.name;
+    const body=new FormData();body.set("csv",file);body.set("ayirac",$("sep").value==="tab"?"\t":$("sep").value);
+    try{
+      if(file.size>32*1024*1024)throw Error("Dosya 32 MB sınırını aşıyor.");
+      const r=await post("/api/basliklar",body);
+      if(current!==revision)return;
+      const key=JSON.stringify([...r.baslik].sort());
+      if(!groups.has(key)){
+        const section=node("fieldset"), legend=node("legend",file.name), selects={};
+        section.append(legend);
+        for(const [role,title] of Object.entries(roles)){
+          const label=node("label",title), select=node("select");
+          select.id=(groups.size?"map-"+groups.size+"-":"map-")+role;select.required=true;
+          options(select,[["","Sütun seçin"],...r.baslik.filter(Boolean).map(h=>[h,h])]);
+          select.value=r.baslik.includes(r.varsayilan[role])?r.varsayilan[role]:"";
+          label.append(select);section.append(label);selects[role]=select;
+        }
+        $("mapping").append(section);
+        groups.set(key,{selects,legend,files:[]});
+      }
+      const group=groups.get(key);group.files.push(file.name);
+      group.legend.textContent=group.files.join(", ");
+      queue.push({file,group,separator:r.ayirac});
+    }catch(err){
+      if(current!==revision)return;
+      queue.push({file,error:err});showIssue(file,err);
     }
   }
-  finally{busy=false;Array.from($("form").elements).forEach(el=>el.disabled=false);}
+  if(current!==revision||!files.length)return;
+  const count=queue.filter(item=>item.group).length;
+  $("status").textContent=count+" / "+files.length+" dosya analize hazır.";
+  $("run").disabled=count===0;
+}
+$("batch-result").onchange=()=>load(batchResults[Number($("batch-result").value)]);
+$("form").onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  for(const item of queue.filter(item=>item.group)){
+    item.cols=Object.fromEntries(Object.entries(item.group.selects).map(([k,el])=>[k,el.value]));
+    if(new Set(Object.values(item.cols)).size!==4){
+      $("status").textContent=item.file.name+" için her alana farklı bir sütun seçin.";return;
+    }
+  }
+  busy=true;Array.from($("form").elements).forEach(el=>el.disabled=true);
+  status("Analiz başlıyor…");
+  const results=[];
+  try{
+    for(const [index,item] of queue.entries()){
+      $("status").textContent=(index+1)+" / "+queue.length+" · "+item.file.name;
+      if(item.error){showIssue(item.file,item.error);continue;}
+      const body=new FormData();
+      body.set("csv",item.file);body.set("ayirac",item.separator);body.set("sutunlar",JSON.stringify(item.cols));
+      try{results.push(await post("/api/analiz",body));}
+      catch(err){showIssue(item.file,err);}
+    }
+    const failed=queue.length-results.length;
+    $("status").textContent=results.length+" dosya analiz edildi. "+failed+" dosyada hata.";
+    if(results.length){
+      batchResults=results;
+      options($("batch-result"),results.map((r,i)=>[String(i),r.kaynak]));
+      $("batch-result").value=String(results.length-1);
+      $("batch-label").hidden=results.length<2;
+      load(results[results.length-1]);
+    }
+    if(!failed)$("dialog").close();
+  }finally{
+    busy=false;Array.from($("form").elements).forEach(el=>el.disabled=false);
+  }
 };
 $("upload").onclick=()=>$("dialog").showModal();$("close").onclick=()=>$("dialog").close();
 $("dialog").oncancel=e=>{if(busy)e.preventDefault();};

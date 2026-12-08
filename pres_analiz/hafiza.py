@@ -1,6 +1,8 @@
 """Yerel CSV arşivi ve dosyalar arası kategori karşılaştırması."""
 import hashlib
 import json
+import os
+import tempfile
 import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -8,6 +10,25 @@ from pathlib import Path
 
 # Karar kuralı değişirse yeni sürüm ayrı değerlendirilir.
 YONTEM = 1
+
+
+def proje_hafizasi(hedef, eski):
+    """Varsayılan arşivi ilk geçişte tutarlı bir SQLite yedeğinden oluştur."""
+    if hedef.exists() or not eski.is_file():
+        return hedef
+    with tempfile.NamedTemporaryFile(dir=hedef.parent, prefix=hedef.name + "-", delete=False) as dosya:
+        gecici = Path(dosya.name)
+    try:
+        with closing(sqlite3.connect(eski.as_uri() + "?mode=ro", uri=True)) as kaynak:
+            with closing(sqlite3.connect(gecici)) as kopya:
+                kaynak.backup(kopya)
+        try:
+            os.link(gecici, hedef)
+        except FileExistsError:
+            pass  # Başka bir panel aynı arşivi hazırladı.
+    finally:
+        gecici.unlink(missing_ok=True)
+    return hedef
 
 
 def grup_ozetleri(uzun, siralar, oneriler):
