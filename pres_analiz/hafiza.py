@@ -71,6 +71,36 @@ def kaydet(db, sahip, ad, icerik, ayirac, sutunlar, gruplar):
                             (sahip, YONTEM, sha, ayar)).fetchone()[0]
 
 
+def _siralama_say(ozetler, grup, sha):
+    siralar = {c["kategori"]: c["sira"] for c in grup["hucreler"] if c["sira"] is not None}
+    if len(siralar) < 2:
+        return False
+    anahtar = (grup["makine"], grup["urun"], tuple(sorted(siralar)))
+    if anahtar not in ozetler:
+        ozetler[anahtar] = dict(makine=anahtar[0], urun=anahtar[1], kapsam=anahtar[2],
+                                 dosya=0, tekrar=0, tam_esit=0, imzalar=set(), kaynaklar=set(),
+                                 kategoriler={k: Counter() for k in anahtar[2]})
+    ozet = ozetler[anahtar]
+    if grup["imza"] in ozet["imzalar"] or sha in ozet["kaynaklar"]:
+        ozet["tekrar"] += 1
+        return True
+    ozet["imzalar"].add(grup["imza"])
+    ozet["kaynaklar"].add(sha)
+    ozet["dosya"] += 1
+    if grup["kategori"]:
+        ozet["kategoriler"][grup["kategori"]]["deneme"] += 1
+    en_iyi, en_kotu = min(siralar.values()), max(siralar.values())
+    if en_iyi == en_kotu:
+        ozet["tam_esit"] += 1
+        return True
+    for sira, ad in [(en_iyi, "ilk"), (en_kotu, "son")]:
+        secilenler = [k for k, deger in siralar.items() if deger == sira]
+        alan = ad if len(secilenler) == 1 else ad + "_ortak"
+        for k in secilenler:
+            ozet["kategoriler"][k][alan] += 1
+    return True
+
+
 def arsiv(db, sahip, secilen=None):
     if not Path(db).is_file():
         return dict(dosyalar=[], gruplar=[], secilen=None)
@@ -87,11 +117,23 @@ def arsiv(db, sahip, secilen=None):
         sha, ozet = kayit
         gruplar = json.loads(ozet)
         gecmis = defaultdict(list)
-        for onceki_sha, eski in conn.execute(
-                "SELECT sha,ozet FROM analiz WHERE sahip=? AND yontem=? AND id<? AND sha<>? ORDER BY id",
-                (sahip, YONTEM, secilen, sha)):
+        ozetler = {}
+        yetersiz = 0
+        anahtarlar = {(g["makine"], g["urun"]) for g in gruplar}
+        for eski_id, onceki_sha, eski in conn.execute(
+                "SELECT id,sha,ozet FROM analiz WHERE sahip=? AND yontem=? ORDER BY id",
+                (sahip, YONTEM)):
             for grup in json.loads(eski):
-                gecmis[grup["makine"], grup["urun"]].append((onceki_sha, grup))
+                if not _siralama_say(ozetler, grup, onceki_sha):
+                    yetersiz += 1
+                anahtar = grup["makine"], grup["urun"]
+                if eski_id < secilen and onceki_sha != sha and anahtar in anahtarlar:
+                    gecmis[anahtar].append((onceki_sha, grup))
+    tutarlilik = []
+    for anahtar in sorted(ozetler):
+        ozet = ozetler[anahtar]
+        del ozet["imzalar"], ozet["kaynaklar"]
+        tutarlilik.append(ozet)
     for g in gruplar:
         kapsam = {c["kategori"] for c in g["hucreler"] if c["sira"] is not None}
         gorulen = {g["imza"]}
@@ -129,4 +171,4 @@ def arsiv(db, sahip, secilen=None):
             medyan_farki = hucreler[aday]["medyan"] - min(c["medyan"] for c in rakipler)
             iqr_farki = hucreler[aday]["iqr"] - min(c["iqr"] for c in rakipler)
         g.update(medyan_farki=medyan_farki, iqr_farki=iqr_farki, gecmis=adet, oylar=dict(oy), kararsiz=adet-sum(oy.values()), tahmin=aday, yorum=yorum)
-    return dict(dosyalar=dosyalar, gruplar=gruplar, secilen=secilen)
+    return dict(dosyalar=dosyalar, gruplar=gruplar, secilen=secilen, tutarlilik=tutarlilik, yetersiz=yetersiz)

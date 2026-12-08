@@ -114,6 +114,43 @@ function decisionCard(rows,full) {
 }
 const graphNames=["Genel ölçüm dağılımı","Kapsam, medyan ve skor","Kategori birincilikleri","Grup medyanları","Skor dağılımı ve farklar","Birikimli ölçüm dağılımı"];
 let memoryRequest=0;
+function rankHistory(result){
+  const panel=card("Arşivin tamamında kategori sıralaması");
+  panel.append(node("p","Aynı makine, ürün ve uygun kategori kümesi için her farklı ölçüm grubu bir kez sayılır. İlk sıra en düşük skoru, son sıra en yüksek skoru gösterir. Kontrollü deneme kararı ayrıca medyan ve IQR’a dayanır."));
+  const controls=node("div",null,"filters");
+  const machine=node("select"), product=node("select");
+  for(const [title,select] of [["Makine",machine],["Ürün",product]]){
+    const label=node("label",title);label.append(select);controls.append(label);
+  }
+  options(machine,[["","Tüm makineler"],...values(result.tutarlilik,"makine").map(v=>[v,v])]);
+  const body=node("div");panel.append(controls,body);
+  function draw(){
+    const groups=result.tutarlilik.filter(g=>(!machine.value||machine.value===g.makine)&&(!product.value||product.value===g.urun));
+    const counts=groups.flatMap(g=>g.kapsam.map(k=>{
+      const c=g.kategoriler[k];
+      return [g.makine,g.urun,g.kapsam.join(", "),k,g.dosya,c.ilk||0,c.ilk_ortak||0,c.son||0,c.son_ortak||0,g.tam_esit,c.deneme||0];
+    }));
+    body.replaceChildren();
+    function enSik(g,alan){
+      const adet=Math.max(...g.kapsam.map(k=>g.kategoriler[k][alan]||0));
+      if(!adet)return "Tek başına sıralanan yok";
+      return g.kapsam.filter(k=>g.kategoriler[k][alan]===adet).join(", ")+" ("+adet+"/"+g.dosya+")";
+    }
+    if(groups.length){
+      body.append(table(["Makine","Ürün","Uygun kategoriler","En sık tek başına ilk","En sık tek başına son"],
+        groups.map(g=>[g.makine,g.urun,g.kapsam.join(", "),enSik(g,"ilk"),enSik(g,"son")])));
+      body.append(node("h3","Kategoriye göre dosya sayıları"));
+    }
+    body.append(table(["Makine","Ürün","Uygun kategoriler","Kategori","Dosya","Tek başına ilk","Ortak ilk","Tek başına son","Ortak son","Tümü eşit","Kontrollü dene"],counts));
+    const duplicates=groups.reduce((n,g)=>n+g.tekrar,0);
+    body.append(node("p","Bu seçimde "+duplicates+" tekrarlanan grup atlandı. Arşivin tamamında ikiden az uygun kategorisi olan "+result.yetersiz+" dosya–grup kaydı sıralama dışında. Tüm skorlar eşitse ilk ve son sıra yerine “Tümü eşit” sayılır."));
+  }
+  function products(){
+    const filtered=result.tutarlilik.filter(g=>!machine.value||machine.value===g.makine);
+    options(product,[["","Tüm ürünler"],...values(filtered,"urun").map(v=>[v,v])]);draw();
+  }
+  machine.onchange=products;product.onchange=draw;products();return panel;
+}
 async function memoryView(out, id) {
   const request=++memoryRequest;
   out.replaceChildren(node("p","Hafıza okunuyor…","muted"));
@@ -128,6 +165,7 @@ async function memoryView(out, id) {
       summary.append(node("p","Hafıza boş. Bir CSV yükleyip analizi tamamladığında ilk kayıt burada görünür."));
       return;
     }
+    out.prepend(rankHistory(result));
     const picker=node("label","Arşivden dosya seç"), select=node("select");
     options(select,result.dosyalar.map(f=>[String(f.id),f.ad+" · #"+f.id]));
     select.id="archive-picker";select.value=String(result.secilen);picker.append(select);summary.append(picker);
@@ -150,8 +188,8 @@ async function memoryView(out, id) {
         g.tahmin||"—",g.kategori?g.karar+" · "+g.kategori:g.karar,fmt(g.medyan_farki),fmt(g.iqr_farki),g.yorum
       ])));
       detail.querySelector(".scroll")?.remove();
-      detail.append(table(["Makine","Ürün","Kategori","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
-        g.makine,g.urun,c.kategori,fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)
+      detail.append(table(["Makine","Ürün","Kategori","Skor sırası","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
+        g.makine,g.urun,c.kategori,fmt(c.sira),fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)
       ]))));
     }
     machine.onchange=draw;draw();
