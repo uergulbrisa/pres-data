@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const names = {overview:"Genel bakış", charts:"Grafikler", decisions:"Kategori kararları", files:"Çıktılar"};
+const names = {overview:"Genel bakış", charts:"Grafikler", decisions:"Kategori kararları", memory:"Hafıza", files:"Çıktılar"};
 const roles = {makine:"Makine kodu", urun:"Ürün kodu", kategori:"Kategori", olcum:"Ölçüm"};
 const metrics = {medyan:"Medyan", iqr:"IQR", p90:"P90", istikrar_skoru:"Skor", adet:"Ölçüm adedi"};
 const number = new Intl.NumberFormat("tr-TR",{maximumSignificantDigits:6});
@@ -113,12 +113,58 @@ function decisionCard(rows,full) {
   }return e;
 }
 const graphNames=["Genel ölçüm dağılımı","Kapsam, medyan ve skor","Kategori birincilikleri","Grup medyanları","Skor dağılımı ve farklar","Birikimli ölçüm dağılımı"];
+let memoryRequest=0;
+async function memoryView(out, id) {
+  const request=++memoryRequest;
+  out.replaceChildren(node("p","Hafıza okunuyor…","muted"));
+  try{
+    const response=await fetch("/api/hafiza"+(id?"?id="+encodeURIComponent(id):""));
+    if(!response.ok)throw Error("Hafıza okunamadı.");
+    const result=await response.json();
+    if(page!=="memory" || request!==memoryRequest)return;
+    const summary=card("Dosyalar arası karşılaştırma");
+    out.replaceChildren(summary);
+    if(!result.dosyalar.length){
+      summary.append(node("p","Hafıza boş. Bir CSV yükleyip analizi tamamladığında ilk kayıt burada görünür."));
+      return;
+    }
+    const picker=node("label","Arşivden dosya seç"), select=node("select");
+    options(select,result.dosyalar.map(f=>[String(f.id),f.ad+" · #"+f.id]));
+    select.id="archive-picker";select.value=String(result.secilen);picker.append(select);summary.append(picker);
+    select.onchange=()=>memoryView(out,select.value);
+    summary.append(node("p","Her makine ve ürün için aynı uygun kategorileri içeren önceki dosyalar karşılaştırılır. En az iki farklı kayıt ve dosyaların yarısından fazlasında aynı kontrollü deneme önerisi varsa geçmiş tercih gösterilir."));
+    summary.append(node("p","Farklar seçilen dosyadan hesaplanır: geçmiş tercihin medyanı veya IQR değeri eksi o ölçütteki en düşük rakip değeri. Negatif fark geçmiş tercih lehinedir. Aynı ölçüm birimini kullanan dosyalarla çalışın. Örtüşen örneklemler desteği olduğundan yüksek gösterebilir."));
+    const filter=node("label","Makine"), machine=node("select");
+    options(machine,[["","Tüm makineler"],...values(result.gruplar,"makine").map(m=>[m,m])]);
+    filter.append(machine);summary.append(filter);
+    const body=node("div"), detail=card("Seçilen dosyanın ölçümleri");summary.append(body);out.append(detail);
+    function draw(){
+      const rows=result.gruplar.filter(g=>!machine.value||g.makine===machine.value);
+      const predictions=rows.filter(g=>g.tahmin);
+      const matches=predictions.filter(g=>g.tahmin===g.kategori).length;
+      const coverage=predictions.length
+        ? rows.length+" makine–ürün çiftinin "+predictions.length+" tanesi için geçmişten tercih oluştu. Bunların "+matches+" tanesinde aynı kategori bu dosyada da kontrollü deneme koşulunu sağladı."
+        : "Bu seçimde geçmişten sınanabilecek bir kategori tercihi oluşmadı.";
+      body.replaceChildren(node("p",coverage),table(["Makine","Ürün","Geçmiş dosya","Geçmiş kararları","Geçmiş tercih","Bu dosyadaki karar","Medyan farkı","IQR farkı","Hafızanın yorumu"],rows.map(g=>[
+        g.makine,g.urun,g.gecmis,[...Object.entries(g.oylar).map(([k,n])=>k+" ("+n+")"),...(g.kararsiz?["Kontrollü deneme önerisi yok ("+g.kararsiz+")"]:[])].join(", ")||"—",
+        g.tahmin||"—",g.kategori?g.karar+" · "+g.kategori:g.karar,fmt(g.medyan_farki),fmt(g.iqr_farki),g.yorum
+      ])));
+      detail.querySelector(".scroll")?.remove();
+      detail.append(table(["Makine","Ürün","Kategori","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
+        g.makine,g.urun,c.kategori,fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)
+      ]))));
+    }
+    machine.onchange=draw;draw();
+  }catch(err){if(page==="memory" && request===memoryRequest)out.replaceChildren(node("p",err.message));}
+}
 function render() {
   $("title").textContent=$("crumb").textContent=names[page];
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   if(!data)return;
   const out=$("content");out.replaceChildren();
-  $("filters").style.display=page==="files"?"none":"";
+  $("filters").style.display=(page==="files"||page==="memory")?"none":"";
+  $("source").hidden=page==="memory";
+  if(page==="memory"){memoryView(out,data.hafiza_id);return;}
   const {rows,pairs,decisions}=filterRows();
   const base="/dosya/"+data.kimlik+"/";
   if(page==="overview"){

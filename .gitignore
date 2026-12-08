@@ -18,3 +18,7 @@ __pycache__/
 
 # Bilgisayara özel sütun eşleştirmeleri
 ayarlar.py
+
+# Yerel analiz hafızası
+hafiza.sqlite3
+hafiza.sqlite3-*

@@ -1,0 +1,111 @@
+"""Yerel CSV arşivi ve dosyalar arası kategori karşılaştırması."""
+import hashlib
+import json
+import sqlite3
+from collections import Counter, defaultdict
+from contextlib import closing
+from pathlib import Path
+
+# Karar kuralı değişirse yeni sürüm ayrı değerlendirilir.
+YONTEM = 1
+
+
+def grup_ozetleri(uzun, siralar, oneriler):
+    hucreler = defaultdict(list)
+    for satir in siralar:
+        if satir["duzey"] == "makine_urun" and satir["adet"]:
+            hucreler[satir["makine"], satir["urun"]].append({
+                k: satir[k] for k in ("kategori", "adet", "medyan", "iqr", "p90", "sira")
+            })
+    imzalar = {}
+    for anahtar, grup in uzun.groupby(["makine", "urun"]):
+        olcumler = grup[["kategori", "deger"]].sort_values(["kategori", "deger"])
+        imza = hashlib.sha256()
+        for kat, deger in olcumler.itertuples(index=False, name=None):
+            imza.update(json.dumps([kat, float(deger).hex()]).encode() + b"\n")
+        imzalar[anahtar] = imza.hexdigest()
+    sonuc = []
+    for oneri in oneriler:
+        anahtar = oneri["Makine"], oneri["Ürün"]
+        sonuc.append(dict(makine=anahtar[0], urun=anahtar[1], hucreler=hucreler[anahtar],
+                          imza=imzalar.get(anahtar, ""), karar=oneri["Karar"],
+                          kategori=oneri["Önerilen kategori"], aday=oneri["Deneme adayı"]))
+    return sonuc
+
+
+def kaydet(db, sahip, ad, icerik, ayirac, sutunlar, gruplar):
+    db = Path(db)
+    db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    sha = hashlib.sha256(icerik).hexdigest()
+    ayar = json.dumps([ayirac, sutunlar], sort_keys=True)
+    with closing(sqlite3.connect(db, timeout=30)) as conn, conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS analiz (
+            id INTEGER PRIMARY KEY, sahip TEXT NOT NULL, yontem INTEGER NOT NULL, sha TEXT NOT NULL,
+            ayar TEXT NOT NULL, ad TEXT NOT NULL, csv BLOB NOT NULL, ozet TEXT NOT NULL,
+            UNIQUE(sahip, yontem, sha, ayar))""")
+        conn.execute("""INSERT INTO analiz (sahip,yontem,sha,ayar,ad,csv,ozet) VALUES (?,?,?,?,?,?,?)
+                        ON CONFLICT(sahip,yontem,sha,ayar) DO NOTHING""",
+                     (sahip, YONTEM, sha, ayar, ad, icerik, json.dumps(gruplar, ensure_ascii=False)))
+        return conn.execute("SELECT id FROM analiz WHERE sahip=? AND yontem=? AND sha=? AND ayar=?",
+                            (sahip, YONTEM, sha, ayar)).fetchone()[0]
+
+
+def arsiv(db, sahip, secilen=None):
+    if not Path(db).is_file():
+        return dict(dosyalar=[], gruplar=[], secilen=None)
+    with closing(sqlite3.connect(db)) as conn:
+        dosyalar = [dict(id=i, ad=ad) for i, ad in conn.execute(
+            "SELECT id,ad FROM analiz WHERE sahip=? AND yontem=? ORDER BY id DESC", (sahip, YONTEM))]
+        if not dosyalar:
+            return dict(dosyalar=[], gruplar=[], secilen=None)
+        secilen = dosyalar[0]["id"] if secilen is None else secilen
+        kayit = conn.execute("SELECT sha,ozet FROM analiz WHERE sahip=? AND id=? AND yontem=?",
+                             (sahip, secilen, YONTEM)).fetchone()
+        if not kayit:
+            raise KeyError(secilen)
+        sha, ozet = kayit
+        gruplar = json.loads(ozet)
+        gecmis = defaultdict(list)
+        for onceki_sha, eski in conn.execute(
+                "SELECT sha,ozet FROM analiz WHERE sahip=? AND yontem=? AND id<? AND sha<>? ORDER BY id",
+                (sahip, YONTEM, secilen, sha)):
+            for grup in json.loads(eski):
+                gecmis[grup["makine"], grup["urun"]].append((onceki_sha, grup))
+    for g in gruplar:
+        kapsam = {c["kategori"] for c in g["hucreler"] if c["sira"] is not None}
+        gorulen = {g["imza"]}
+        kaynaklar = set()
+        oy = Counter()
+        adet = 0
+        for eski_sha, eski in gecmis[g["makine"], g["urun"]]:
+            if len(kapsam) < 2 or kapsam != {c["kategori"] for c in eski["hucreler"] if c["sira"] is not None}:
+                continue
+            if eski["imza"] in gorulen or eski_sha in kaynaklar:
+                continue
+            gorulen.add(eski["imza"])
+            kaynaklar.add(eski_sha)
+            adet += 1
+            if eski["kategori"]:
+                oy[eski["kategori"]] += 1
+        aday, destek = oy.most_common(1)[0] if oy else ("", 0)
+        if adet < 2 or 2 * destek <= adet:
+            aday = ""
+        if not adet:
+            yorum = "Karşılaştırılabilir geçmiş kayıt yok."
+        elif not aday:
+            yorum = "Tekrarlanan bir tercih için geçmiş destek yetersiz."
+        elif aday == g["kategori"]:
+            yorum = "Geçmiş tercih bu dosyada da kontrollü deneme koşulunu sağladı."
+        elif g["kategori"]:
+            yorum = f"Sonuç değişti. Bu dosyada {g['kategori']} kontrollü deneme koşulunu sağladı."
+        else:
+            yorum = "Geçmiş tercih bu dosyada kontrollü deneme koşulunu sağlamadı."
+        # Her farkın karşılaştırma noktası ilgili ölçütteki en iyi rakiptir.
+        medyan_farki = iqr_farki = None
+        if aday:
+            hucreler = {c["kategori"]: c for c in g["hucreler"] if c["kategori"] in kapsam}
+            rakipler = [c for k, c in hucreler.items() if k != aday]
+            medyan_farki = hucreler[aday]["medyan"] - min(c["medyan"] for c in rakipler)
+            iqr_farki = hucreler[aday]["iqr"] - min(c["iqr"] for c in rakipler)
+        g.update(medyan_farki=medyan_farki, iqr_farki=iqr_farki, gecmis=adet, oylar=dict(oy), kararsiz=adet-sum(oy.values()), tahmin=aday, yorum=yorum)
+    return dict(dosyalar=dosyalar, gruplar=gruplar, secilen=secilen)
