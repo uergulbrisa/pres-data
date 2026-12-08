@@ -106,3 +106,17 @@ class HafizaTestleri(unittest.TestCase):
         sayim = next(iter(ozetler.values()))["kategoriler"]
         self.assertEqual(sayim["A"], {"ilk": 1})
         self.assertEqual(sayim["C"], {"son": 1, "son_korunan": 1})
+
+    def test_proje_arsivi_tarayici_degisiminde_kayitlari_bulur(self):
+        from pres_analiz.hafiza import proje_hafizasi
+
+        with tempfile.TemporaryDirectory() as tmp:
+            kok = Path(tmp)
+            db = kok / "hafiza.sqlite"
+            ilk = kaydet(db, "eski", "ilk.csv", b"1", ",", {}, [])
+            son = kaydet(db, None, "son.csv", b"2", ",", {}, [])
+            self.assertEqual(proje_hafizasi(kok / "hafiza.sqlite3", kok / "eski"), db)
+            self.assertEqual(arsiv(db, None)["secilen"], son)
+            self.assertEqual([d["id"] for d in arsiv(db, None)["dosyalar"]], [son, ilk])
+            self.assertEqual(kaydet(db, None, "kopya.csv", b"1", ",", {}, []), ilk)
+            self.assertEqual(arsiv(db, "eski")["secilen"], ilk)

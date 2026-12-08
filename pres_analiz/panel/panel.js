@@ -6,7 +6,7 @@ const metrics = {medyan:"Medyan", iqr:"IQR", p90:"P90", istikrar_skoru:"Skor", a
 const number = new Intl.NumberFormat("tr-TR",{maximumSignificantDigits:6});
 const fmt = v => v == null ? "—" : number.format(v);
 let decisionType="";
-let data, page="overview", metric="medyan", revision=0, busy=false;
+let data, page="memory", metric="medyan", revision=0, busy=false;
 function node(tag, text, cls) {
   const e=document.createElement(tag);
   if(text!=null) e.textContent=text;
@@ -199,11 +199,11 @@ async function memoryView(out, id) {
 function render() {
   $("title").textContent=$("crumb").textContent=names[page];
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  if(!data)return;
   const out=$("content");out.replaceChildren();
-  $("filters").style.display=(page==="files"||page==="memory")?"none":"";
+  $("filters").style.display=(!data||page==="files"||page==="memory")?"none":"";
   $("source").hidden=page==="memory";
-  if(page==="memory"){memoryView(out,data.hafiza_id);return;}
+  if(page==="memory"){memoryView(out,data?.hafiza_id);return;}
+  if(!data){out.append(node("p","Bu sayfada sonuçları görmek için CSV yükleyin. Kayıtlı analizleri Hafıza sekmesinden inceleyebilirsiniz."));return;}
   const {rows,pairs,decisions}=filterRows();
   const base="/dosya/"+data.kimlik+"/";
   if(page==="overview"){
@@ -233,7 +233,7 @@ function render() {
 function load(result) {
   data=result;
   decisionType="";
-  $("source").textContent=(data.kimlik==="ornek"?"Örnek veri":"Yüklenen dosya")+"　·　"+data.kaynak;
+  $("source").textContent="Yüklenen dosya　·　"+data.kaynak;
   ["machine","product","category"].forEach(id=>$(id).value="");
   updateFilters();changePage("overview");
 }
@@ -337,4 +337,4 @@ $("csv").onchange=$("sep").onchange=inspect;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>changePage(b.dataset.page));
 for(const id of ["machine","product","category"])$(id).onchange=()=>{updateFilters();render();};
 $("reset").onclick=()=>{decisionType="";for(const id of ["machine","product","category"])$(id).value="";updateFilters();render();};
-fetch("/api/ornek").then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{if(!data)load(r);}).catch(()=>{$("source").textContent="Örnek veri yüklenemedi. Kendi CSV dosyanızı yükleyebilirsiniz.";});
+render();
