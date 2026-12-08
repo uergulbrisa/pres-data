@@ -15,10 +15,11 @@ __pycache__/
 /yds.py
 .env
 .env.*
-
+/csv_ciktilari/
 # Bilgisayara özel sütun eşleştirmeleri
 ayarlar.py
-
+connection.py
+deneme.ipynb
 # Yerel analiz hafızası
 hafiza.sqlite3
 hafiza.sqlite3-*
