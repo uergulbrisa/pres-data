@@ -6,7 +6,7 @@ const metrics = {medyan:"Medyan", iqr:"IQR", p90:"P90", istikrar_skoru:"Skor", a
 const number = new Intl.NumberFormat("tr-TR",{maximumSignificantDigits:6});
 const fmt = v => v == null ? "—" : number.format(v);
 let decisionType="";
-let data, page="overview", metric="medyan", revision=0, separator=",", busy=false;
+let data, page="overview", metric="medyan", revision=0, busy=false;
 function node(tag, text, cls) {
   const e=document.createElement(tag);
   if(text!=null) e.textContent=text;
@@ -114,6 +114,43 @@ function decisionCard(rows,full) {
 }
 const graphNames=["Genel ölçüm dağılımı","Kapsam, medyan ve skor","Kategori birincilikleri","Grup medyanları","Skor dağılımı ve farklar","Birikimli ölçüm dağılımı"];
 let memoryRequest=0;
+function rankHistory(result){
+  const panel=card("Arşivin tamamında kategori sıralaması");
+  panel.append(node("p","Aynı makine, ürün ve uygun kategori kümesi için her farklı ölçüm grubu bir kez sayılır. İlk sıra en düşük skoru, son sıra en yüksek skoru gösterir. Kontrollü deneme kararı ayrıca medyan ve IQR’a dayanır."));
+  const controls=node("div",null,"filters");
+  const machine=node("select"), product=node("select");
+  for(const [title,select] of [["Makine",machine],["Ürün",product]]){
+    const label=node("label",title);label.append(select);controls.append(label);
+  }
+  options(machine,[["","Tüm makineler"],...values(result.tutarlilik,"makine").map(v=>[v,v])]);
+  const body=node("div");panel.append(controls,body);
+  function draw(){
+    const groups=result.tutarlilik.filter(g=>(!machine.value||machine.value===g.makine)&&(!product.value||product.value===g.urun));
+    const counts=groups.flatMap(g=>g.kapsam.map(k=>{
+      const c=g.kategoriler[k];
+      return [g.makine,g.urun,g.kapsam.join(", "),k,g.dosya,c.ilk||0,c.ilk_ortak||0,c.son||0,c.son_ortak||0,g.tam_esit,c.deneme||0];
+    }));
+    body.replaceChildren();
+    function enSik(g,alan){
+      const adet=Math.max(...g.kapsam.map(k=>g.kategoriler[k][alan]||0));
+      if(!adet)return "Tek başına sıralanan yok";
+      return g.kapsam.filter(k=>g.kategoriler[k][alan]===adet).join(", ")+" ("+adet+"/"+g.dosya+")";
+    }
+    if(groups.length){
+      body.append(table(["Makine","Ürün","Uygun kategoriler","En sık tek başına ilk","En sık tek başına son"],
+        groups.map(g=>[g.makine,g.urun,g.kapsam.join(", "),enSik(g,"ilk"),enSik(g,"son")])));
+      body.append(node("h3","Kategoriye göre dosya sayıları"));
+    }
+    body.append(table(["Makine","Ürün","Uygun kategoriler","Kategori","Dosya","Tek başına ilk","Ortak ilk","Tek başına son","Ortak son","Tümü eşit","Kontrollü dene"],counts));
+    const duplicates=groups.reduce((n,g)=>n+g.tekrar,0);
+    body.append(node("p","Bu seçimde "+duplicates+" tekrarlanan grup atlandı. Arşivin tamamında ikiden az uygun kategorisi olan "+result.yetersiz+" dosya–grup kaydı sıralama dışında. Tüm skorlar eşitse ilk ve son sıra yerine “Tümü eşit” sayılır."));
+  }
+  function products(){
+    const filtered=result.tutarlilik.filter(g=>!machine.value||machine.value===g.makine);
+    options(product,[["","Tüm ürünler"],...values(filtered,"urun").map(v=>[v,v])]);draw();
+  }
+  machine.onchange=products;product.onchange=draw;products();return panel;
+}
 async function memoryView(out, id) {
   const request=++memoryRequest;
   out.replaceChildren(node("p","Hafıza okunuyor…","muted"));
@@ -128,6 +165,7 @@ async function memoryView(out, id) {
       summary.append(node("p","Hafıza boş. Bir CSV yükleyip analizi tamamladığında ilk kayıt burada görünür."));
       return;
     }
+    out.prepend(rankHistory(result));
     const picker=node("label","Arşivden dosya seç"), select=node("select");
     options(select,result.dosyalar.map(f=>[String(f.id),f.ad+" · #"+f.id]));
     select.id="archive-picker";select.value=String(result.secilen);picker.append(select);summary.append(picker);
@@ -150,8 +188,8 @@ async function memoryView(out, id) {
         g.tahmin||"—",g.kategori?g.karar+" · "+g.kategori:g.karar,fmt(g.medyan_farki),fmt(g.iqr_farki),g.yorum
       ])));
       detail.querySelector(".scroll")?.remove();
-      detail.append(table(["Makine","Ürün","Kategori","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
-        g.makine,g.urun,c.kategori,fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)
+      detail.append(table(["Makine","Ürün","Kategori","Skor sırası","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
+        g.makine,g.urun,c.kategori,fmt(c.sira),fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)
       ]))));
     }
     machine.onchange=draw;draw();
@@ -206,43 +244,91 @@ async function post(path,body) {
   if(!res.ok){const err=await res.json().catch(()=>({}));throw Object.assign(new Error(err.hata||("İstek tamamlanamadı ("+res.status+").")),{details:err});}
   return res.json();
 }
-async function inspect(){
-  const current=++revision, file=$("csv").files[0];
-  $("mapping").replaceChildren();$("run").disabled=true;
-  if(!file){status("Bir CSV dosyası seçin.");return;}
-  if(file.size>32*1024*1024){status("Dosya 32 MB sınırını aşıyor.",true);return;}
-  status("Sütunlar okunuyor…");
-  const form=new FormData();form.set("csv",file);form.set("ayirac",$("sep").value==="tab"?"\t":$("sep").value);
-  try{
-    const r=await post("/api/basliklar",form);if(current!==revision)return;separator=r.ayirac;
-    for(const [key,title] of Object.entries(roles)){
-      const label=node("label",title), select=node("select");select.id="map-"+key;select.required=true;
-      options(select,[["","Sütun seçin"],...r.baslik.filter(Boolean).map(h=>[h,h])]);
-      select.value=r.baslik.includes(r.varsayilan[key])?r.varsayilan[key]:"";
-      label.append(select);$("mapping").append(label);
-    }
-    $("run").disabled=false;status("Dört alanın CSV’deki karşılığını kontrol edin.");
-  }catch(e){if(current===revision)status(e.message,true);}
+let queue=[], batchResults=[];
+function showIssue(file,err){
+  const box=$("errors");
+  box.hidden=false;
+  box.append(node("p",file.name+" — "+err.message));
+  if(err.details?.ornekler?.length){
+    box.append(table(["Kayıt","Sütun","CSV’deki değer","Neden"],err.details.ornekler.map(r=>[
+      r.kaynak_kayit_no,r.sutun,JSON.stringify(r.ham_hucre),r.hata])));
+    const link=node("a","Hataları indir · "+file.name,"download");
+    link.href=err.details.rapor;link.download="okuma_hatalari.csv";box.append(link);
+  }
 }
-$("form").onsubmit=async e=>{
-  e.preventDefault();if(busy)return;
-  const cols=Object.fromEntries(Object.keys(roles).map(k=>[k,$("map-"+k).value]));
-  if(new Set(Object.values(cols)).size!==4){status("Her alan için ayrı bir sütun seçin.",true);return;}
-  const body=new FormData();body.set("csv",$("csv").files[0]);body.set("ayirac",separator);body.set("sutunlar",JSON.stringify(cols));
-  busy=true;Array.from($("form").elements).forEach(el=>el.disabled=true);status("Analiz çalışıyor. Tablolar ve grafikler hazırlanıyor…");
-  try{load(await post("/api/analiz",body));$("dialog").close();}
-  catch(err){
-    status(err.message,true);
-    if(err.details?.ornekler?.length){
-      const box=$("errors"), rows=err.details.ornekler;
-      box.append(node("p","İlk "+rows.length+" hata aşağıda. CSV başlığı 1. kayıt sayılır."),
-        table(["Kayıt","Sütun","CSV’deki değer","Neden"],rows.map(r=>[
-          r.kaynak_kayit_no,r.sutun,JSON.stringify(r.ham_hucre),r.hata])));
-      const link=node("a","Tüm hataları CSV olarak indir","download");
-      link.href=err.details.rapor;link.download="okuma_hatalari.csv";box.append(link);box.hidden=false;
+async function inspect(){
+  const current=++revision, files=Array.from($("csv").files), groups=new Map();
+  queue=[];
+  $("mapping").replaceChildren();$("run").disabled=true;
+  status(files.length?"Başlıklar okunuyor…":"CSV dosyalarını seçin.");
+  for(const [index,file] of files.entries()){
+    $("status").textContent=(index+1)+" / "+files.length+" · Başlıklar okunuyor: "+file.name;
+    const body=new FormData();body.set("csv",file);body.set("ayirac",$("sep").value==="tab"?"\t":$("sep").value);
+    try{
+      if(file.size>32*1024*1024)throw Error("Dosya 32 MB sınırını aşıyor.");
+      const r=await post("/api/basliklar",body);
+      if(current!==revision)return;
+      const key=JSON.stringify([...r.baslik].sort());
+      if(!groups.has(key)){
+        const section=node("fieldset"), legend=node("legend",file.name), selects={};
+        section.append(legend);
+        for(const [role,title] of Object.entries(roles)){
+          const label=node("label",title), select=node("select");
+          select.id=(groups.size?"map-"+groups.size+"-":"map-")+role;select.required=true;
+          options(select,[["","Sütun seçin"],...r.baslik.filter(Boolean).map(h=>[h,h])]);
+          select.value=r.baslik.includes(r.varsayilan[role])?r.varsayilan[role]:"";
+          label.append(select);section.append(label);selects[role]=select;
+        }
+        $("mapping").append(section);
+        groups.set(key,{selects,legend,files:[]});
+      }
+      const group=groups.get(key);group.files.push(file.name);
+      group.legend.textContent=group.files.join(", ");
+      queue.push({file,group,separator:r.ayirac});
+    }catch(err){
+      if(current!==revision)return;
+      queue.push({file,error:err});showIssue(file,err);
     }
   }
-  finally{busy=false;Array.from($("form").elements).forEach(el=>el.disabled=false);}
+  if(current!==revision||!files.length)return;
+  const count=queue.filter(item=>item.group).length;
+  $("status").textContent=count+" / "+files.length+" dosya analize hazır.";
+  $("run").disabled=count===0;
+}
+$("batch-result").onchange=()=>load(batchResults[Number($("batch-result").value)]);
+$("form").onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  for(const item of queue.filter(item=>item.group)){
+    item.cols=Object.fromEntries(Object.entries(item.group.selects).map(([k,el])=>[k,el.value]));
+    if(new Set(Object.values(item.cols)).size!==4){
+      $("status").textContent=item.file.name+" için her alana farklı bir sütun seçin.";return;
+    }
+  }
+  busy=true;Array.from($("form").elements).forEach(el=>el.disabled=true);
+  status("Analiz başlıyor…");
+  const results=[];
+  try{
+    for(const [index,item] of queue.entries()){
+      $("status").textContent=(index+1)+" / "+queue.length+" · "+item.file.name;
+      if(item.error){showIssue(item.file,item.error);continue;}
+      const body=new FormData();
+      body.set("csv",item.file);body.set("ayirac",item.separator);body.set("sutunlar",JSON.stringify(item.cols));
+      try{results.push(await post("/api/analiz",body));}
+      catch(err){showIssue(item.file,err);}
+    }
+    const failed=queue.length-results.length;
+    $("status").textContent=results.length+" dosya analiz edildi. "+failed+" dosyada hata.";
+    if(results.length){
+      batchResults=results;
+      options($("batch-result"),results.map((r,i)=>[String(i),r.kaynak]));
+      $("batch-result").value=String(results.length-1);
+      $("batch-label").hidden=results.length<2;
+      load(results[results.length-1]);
+    }
+    if(!failed)$("dialog").close();
+  }finally{
+    busy=false;Array.from($("form").elements).forEach(el=>el.disabled=false);
+  }
 };
 $("upload").onclick=()=>$("dialog").showModal();$("close").onclick=()=>$("dialog").close();
 $("dialog").oncancel=e=>{if(busy)e.preventDefault();};

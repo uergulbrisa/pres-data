@@ -16,7 +16,7 @@ import tornado.web
 from tornado.httpserver import HTTPServer
 from tornado.ioloop import PeriodicCallback
 
-from .hafiza import arsiv, grup_ozetleri, kaydet
+from .hafiza import arsiv, grup_ozetleri, kaydet, proje_hafizasi
 from . import ORNEK_CSV, analizi_calistir
 from .yapilandirma import CSV_SUTUNLARI
 from .veri import CsvHucreHatasi
@@ -180,6 +180,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Pres analiz paneli")
     parser.add_argument("--port", type=int, default=3000)
     parser.add_argument("--adres", default="127.0.0.1")
-    parser.add_argument("--hafiza", type=Path, default=Path.home() / ".pres-analiz" / "hafiza.sqlite3")
+    parser.add_argument("--hafiza", type=Path, help="SQLite dosyası (varsayılan: proje kökündeki hafiza.sqlite3)")
     args = parser.parse_args()
-    asyncio.run(baslat(args.adres, args.port, args.hafiza.expanduser()))
+    hafiza = args.hafiza.expanduser() if args.hafiza else proje_hafizasi(
+        Path(__file__).resolve().parents[1] / "hafiza.sqlite3", Path.home() / ".pres-analiz" / "hafiza.sqlite3"
+    )
+    asyncio.run(baslat(args.adres, args.port, hafiza))
