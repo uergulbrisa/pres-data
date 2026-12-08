@@ -26,7 +26,7 @@ python -m pres_analiz "veri/vardiya_02.csv" --referans "veri/vardiya_01.csv"
 
 ## Saha CSV’si
 
-[pres_analiz/ayarlar.py](pres_analiz/ayarlar.py) dosyasındaki `CSV_SUTUNLARI` sözlüğünde sağdaki dört değeri CSV başlıklarınıza göre düzenleyin. Komut satırı, Python ve notebook bu eşleştirmeyi otomatik kullanır. Sütun sırası serbesttir. Her satır bir makine, ürün ve kategori için bir ölçüm içerir.
+Özel başlıklar kullanıyorsanız [ayarlar_ornek.py](pres_analiz/ayarlar_ornek.py) dosyasını aynı klasöre `ayarlar.py` adıyla kopyalayın. Önceden oluşturduğunuz yerel dosyayı koruyun. Git bu dosyayı yok sayar. Yerel kopyadaki `CSV_SUTUNLARI` sözlüğünde sağdaki dört değeri CSV başlıklarınıza göre düzenleyin. Komut satırı, Python ve notebook bu eşleştirmeyi otomatik kullanır. Sütun sırası serbesttir. Her satır bir makine, ürün ve kategori için bir ölçüm içerir.
 
 ```sh
 python -m pres_analiz "veri/uretim.csv"

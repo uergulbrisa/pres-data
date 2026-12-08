@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import ayarlar
+from . import yapilandirma
 
 
 SAYI_DESENI = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\Z")
@@ -159,7 +159,7 @@ def veriyi_hazirla(
             if len(values) != len(header):
                 raise ValueError(f"CSV kayıt {satir}: sütun sayısı başlıkla uyuşmuyor.")
     if sutunlar is None:
-        varsayilan = ayarlar.CSV_SUTUNLARI
+        varsayilan = yapilandirma.CSV_SUTUNLARI
         # Arşiv dosyaları doğrudan okunabilir. İki biçime de uyan CSV'de
         # kullanıcının tanımladığı dört sütun önceliklidir.
         eski_bicim = {"C", "D"}.issubset(header) or any(

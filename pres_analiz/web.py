@@ -17,7 +17,7 @@ from tornado.httpserver import HTTPServer
 from tornado.ioloop import PeriodicCallback
 
 from . import ORNEK_CSV, analizi_calistir
-from .ayarlar import CSV_SUTUNLARI
+from .yapilandirma import CSV_SUTUNLARI
 from .veri import CsvHucreHatasi
 
 matplotlib.use("Agg")

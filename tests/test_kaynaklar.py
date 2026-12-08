@@ -13,7 +13,7 @@ from pres_analiz.karsilastir import kaynak_farklari
 class KaynakTestleri(unittest.TestCase):
     def test_ozel_basliklar_varsayilan_akista_okunur(self):
         sutunlar = dict(tarih="Zaman", makine="Tezgah", urun="Parça", kategori="Tip", olcum="Sonuç")
-        with tempfile.TemporaryDirectory() as tmp, patch("pres_analiz.ayarlar.CSV_SUTUNLARI", sutunlar):
+        with tempfile.TemporaryDirectory() as tmp, patch("pres_analiz.yapilandirma.CSV_SUTUNLARI", sutunlar):
             kaynak = Path(tmp) / "saha.csv"
             kaynak.write_text("Parça,Sonuç,Tip,Fazla,Tezgah\n"
                               + "007,2.5,K1,x,003\n" * 3, encoding="utf-8")
