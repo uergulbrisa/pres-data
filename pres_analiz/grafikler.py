@@ -316,8 +316,8 @@ def grafikleri_uret(veri, tablolar, cikti, detay=True, maksimum=None, tolerans=1
                 )
             axs[0, 1].plot([j, j], [row.q25, row.q75], color=renk[c], lw=5, alpha=0.5)
             axs[0, 1].scatter(j, row.medyan, marker="D", color=renk[c], edgecolor="black", s=35)
-            axs[0, 2].bar(j, row.taban_konumu, color="#537a9a")
-            axs[0, 2].bar(j, row.agirlikli_ceza, bottom=row.taban_konumu, color="#b87b39")
+            axs[0, 2].bar(j, row.medyan, color="#537a9a")
+            axs[0, 2].bar(j, row.agirlikli_ceza, bottom=row.medyan, color="#b87b39")
             _ecdf(axs[1, 0], a, renk[c], f"{c} n={len(a)}")
             axs[1, 1].errorbar(
                 j,
@@ -340,7 +340,7 @@ def grafikleri_uret(veri, tablolar, cikti, detay=True, maksimum=None, tolerans=1
         titles = [
             "Histogram (kategori içi %)",
             "Gerçek noktalar, Q25–Q75 ve medyan",
-            "Skor = taban (mavi) + ağırlıklı ceza (turuncu)",
+            "Skor = medyan (mavi) + ağırlıklı IQR (turuncu)",
             "ECDF",
             "Medyan ve Q25–Q75 (güven aralığı değil)",
             "Uygun adayların en düşük skoruna fark",

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .grafikler import grafikleri_uret
-from .istatistik import karsilastirmalari_hazirla
+from .istatistik import VARSAYILAN_IQR_AGIRLIGI, karsilastirmalari_hazirla
 from .karsilastir import kaynak_farklari
 from .oneriler import kategori_onerileri
 from .rapor import raporu_yaz
@@ -20,7 +20,7 @@ def analizi_calistir(
     urun_sutunu=None,
     hedef_sutun=None,
     minimum=3,
-    katsayi=1.0,
+    katsayi=VARSAYILAN_IQR_AGIRLIGI,
     tolerans=1e-9,
     ayirac=",",
     kodlama="utf-8-sig",

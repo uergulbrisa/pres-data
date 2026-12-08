@@ -76,3 +76,33 @@ class HafizaTestleri(unittest.TestCase):
             self.assertEqual((uc["dosya"], uc["tekrar"], uc["tam_esit"]), (3, 1, 1))
             self.assertEqual(uc["kategoriler"]["A"], {"ilk":1, "ilk_ortak":1})
             self.assertEqual(uc["kategoriler"]["C"], {"son_ortak":1, "son":1})
+
+    def test_eski_csv_yeni_skorla_bir_kez_sayilir(self):
+        import sqlite3
+        from contextlib import closing
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "hafiza.sqlite3"
+            veri = ("m,u,k,x\n" + "".join(f"M,U,A,{x}\n" for x in [6, 8, 10, 12, 14])
+                    + "M,U,B,10\n" * 5).encode()
+            sutunlar = dict(makine="m", urun="u", kategori="k", olcum="x")
+            ilk = kaydet(db, "u", "eski.csv", veri, ",", sutunlar, [])
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.execute("UPDATE analiz SET yontem=1")
+            sonuc = arsiv(db, "u", ilk)
+            sayim = sonuc["tutarlilik"][0]["kategoriler"]
+            self.assertEqual(sayim["B"]["ilk"], 1)
+            self.assertEqual(sayim["A"]["son"], 1)
+            self.assertEqual(sonuc["gruplar"][0]["kategori"], "B")
+            self.assertEqual(kaydet(db, "u", "kopya.csv", veri, ",", sutunlar, []), ilk)
+
+    def test_agirlik_degistiginde_ilk_ve_son_ayri_sinanir(self):
+        from pres_analiz.hafiza import _siralama_say
+
+        hucreler = [dict(kategori=k, medyan=m, iqr=q, sira=r)
+                    for k, m, q, r in [("A", 0, 3, 1), ("B", 2, 0, 2), ("C", 8, 0, 3)]]
+        ozetler = {}
+        _siralama_say(ozetler, dict(hucreler=hucreler, makine="M", urun="U", imza="a", kategori=""), "a")
+        sayim = next(iter(ozetler.values()))["kategoriler"]
+        self.assertEqual(sayim["A"], {"ilk": 1})
+        self.assertEqual(sayim["C"], {"son": 1, "son_korunan": 1})

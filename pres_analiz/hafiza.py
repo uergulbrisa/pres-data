@@ -8,8 +8,11 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
-# Karar kuralı değişirse yeni sürüm ayrı değerlendirilir.
-YONTEM = 1
+from .istatistik import VARSAYILAN_IQR_AGIRLIGI, _ozet_tablo, _sirala
+from .oneriler import kategori_onerileri
+from .veri import veriyi_hazirla
+
+YONTEM = 2
 
 
 def proje_hafizasi(hedef, eski):
@@ -36,7 +39,7 @@ def grup_ozetleri(uzun, siralar, oneriler):
     for satir in siralar:
         if satir["duzey"] == "makine_urun" and satir["adet"]:
             hucreler[satir["makine"], satir["urun"]].append({
-                k: satir[k] for k in ("kategori", "adet", "medyan", "iqr", "p90", "sira")
+                k: satir[k] for k in ("kategori", "adet", "medyan", "iqr", "p90", "sira", "istikrar_skoru")
             })
     imzalar = {}
     for anahtar, grup in uzun.groupby(["makine", "urun"]):
@@ -54,6 +57,34 @@ def grup_ozetleri(uzun, siralar, oneriler):
     return sonuc
 
 
+def _eski_skorlari_guncelle(conn, sahip):
+    # Eski oyları yeni oylarla karşılaştırmadan önce özgün ölçümlerden hesapla.
+    ids = conn.execute("SELECT id FROM analiz WHERE sahip=? AND yontem=1", (sahip,)).fetchall()
+    if not ids:
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    for (kayit_id,) in ids:
+        kayit = conn.execute("SELECT csv,ayar FROM analiz WHERE id=? AND yontem=1", (kayit_id,)).fetchone()
+        if kayit is None:
+            continue
+        icerik, ayar = kayit
+        ayirac, sutunlar = json.loads(ayar)
+        with tempfile.TemporaryDirectory() as gecici:
+            klasor = Path(gecici)
+            kaynak = klasor / "arsiv.csv"
+            kaynak.write_bytes(icerik)
+            veri = veriyi_hazirla(kaynak, klasor, ayirac=ayirac, sutunlar=sutunlar)
+        anahtarlar = ["urun", "makine"]
+        tablo = _ozet_tablo(veri["uzun"], veri["kapsam"], anahtarlar, veri["kategoriler"], VARSAYILAN_IQR_AGIRLIGI)
+        siralar = _sirala(tablo, anahtarlar, 3, 1e-9).assign(duzey="makine_urun")
+        oneriler = kategori_onerileri(siralar)
+        gruplar = grup_ozetleri(veri["uzun"],
+                                json.loads(siralar.to_json(orient="records", double_precision=15)),
+                                oneriler.to_dict(orient="records"))
+        conn.execute("UPDATE analiz SET yontem=?,ozet=? WHERE id=?",
+                     (YONTEM, json.dumps(gruplar, ensure_ascii=False), kayit_id))
+
+
 def kaydet(db, sahip, ad, icerik, ayirac, sutunlar, gruplar):
     db = Path(db)
     db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -64,6 +95,7 @@ def kaydet(db, sahip, ad, icerik, ayirac, sutunlar, gruplar):
             id INTEGER PRIMARY KEY, sahip TEXT NOT NULL, yontem INTEGER NOT NULL, sha TEXT NOT NULL,
             ayar TEXT NOT NULL, ad TEXT NOT NULL, csv BLOB NOT NULL, ozet TEXT NOT NULL,
             UNIQUE(sahip, yontem, sha, ayar))""")
+        _eski_skorlari_guncelle(conn, sahip)
         conn.execute("""INSERT INTO analiz (sahip,yontem,sha,ayar,ad,csv,ozet) VALUES (?,?,?,?,?,?,?)
                         ON CONFLICT(sahip,yontem,sha,ayar) DO NOTHING""",
                      (sahip, YONTEM, sha, ayar, ad, icerik, json.dumps(gruplar, ensure_ascii=False)))
@@ -93,18 +125,32 @@ def _siralama_say(ozetler, grup, sha):
     if en_iyi == en_kotu:
         ozet["tam_esit"] += 1
         return True
+    uygun = {c["kategori"]: c for c in grup["hucreler"] if c["kategori"] in siralar}
     for sira, ad in [(en_iyi, "ilk"), (en_kotu, "son")]:
         secilenler = [k for k, deger in siralar.items() if deger == sira]
         alan = ad if len(secilenler) == 1 else ad + "_ortak"
         for k in secilenler:
             ozet["kategoriler"][k][alan] += 1
+        if len(secilenler) == 1:
+            k = secilenler[0]
+            aday = uygun[k]
+            yon = 1 if ad == "ilk" else -1
+            # Skor farkı ağırlığa göre doğrusaldır. İki uçtaki üstünlük aralığın tamamında sürer.
+            korunur = all(
+                yon * ((rakip["medyan"] - aday["medyan"]) + agirlik * (rakip["iqr"] - aday["iqr"])) > 1e-9
+                for isim, rakip in uygun.items() if isim != k
+                for agirlik in (0.25, 1.0)
+            )
+            if korunur:
+                ozet["kategoriler"][k][ad + "_korunan"] += 1
     return True
 
 
 def arsiv(db, sahip, secilen=None):
     if not Path(db).is_file():
         return dict(dosyalar=[], gruplar=[], secilen=None)
-    with closing(sqlite3.connect(db)) as conn:
+    with closing(sqlite3.connect(db, timeout=30)) as conn, conn:
+        _eski_skorlari_guncelle(conn, sahip)
         dosyalar = [dict(id=i, ad=ad) for i, ad in conn.execute(
             "SELECT id,ad FROM analiz WHERE sahip=? AND yontem=? ORDER BY id DESC", (sahip, YONTEM))]
         if not dosyalar:

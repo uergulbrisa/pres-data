@@ -4,10 +4,13 @@ import numpy as np
 import pandas as pd
 
 
-def gelismis_istatistik_hesapla(lst, ceza_katsayisi=1.0):
+VARSAYILAN_IQR_AGIRLIGI = 0.5
+
+
+def gelismis_istatistik_hesapla(lst, ceza_katsayisi=VARSAYILAN_IQR_AGIRLIGI):
     if not 0 <= ceza_katsayisi <= 1:
         raise ValueError(
-            "İlk sürümde CEZA_KATSAYISI 0–1 arasında olmalı (yüzdelik ağırlıkları negatif olmamalı)."
+            "IQR ağırlığı 0–1 arasında olmalı."
         )
     a = np.array(lst, dtype=float)
     if not np.isfinite(a).all():
@@ -29,8 +32,6 @@ def gelismis_istatistik_hesapla(lst, ceza_katsayisi=1.0):
         "cv",
         "robust_cv",
         "outlier_orani",
-        "taban_konumu",
-        "ust_yayilma_cezasi",
         "agirlikli_ceza",
         "istikrar_skoru",
     ]
@@ -47,8 +48,7 @@ def gelismis_istatistik_hesapla(lst, ceza_katsayisi=1.0):
         out = (a < q25 - 1.5 * iqr) | (a > q75 + 1.5 * iqr)
     else:
         out = a != med  # Çok tekrarlı merkezdeki az sayıdaki farklı ölçümü de görünür tut.
-    taban = 0.2 * q10 + 0.4 * q25 + 0.4 * med
-    ceza = 0.25 * (q75 - med) + 0.15 * (p90 - med)
+    agirlikli_ceza = ceza_katsayisi * iqr
     return dict(
         adet=n,
         min=a.min(),
@@ -67,10 +67,8 @@ def gelismis_istatistik_hesapla(lst, ceza_katsayisi=1.0):
         robust_cv=1.4826 * mad / abs(med) if med != 0 else np.nan,
         outlier_sayisi=int(out.sum()),
         outlier_orani=out.mean(),
-        taban_konumu=taban,
-        ust_yayilma_cezasi=ceza,
-        agirlikli_ceza=ceza_katsayisi * ceza,
-        istikrar_skoru=taban + ceza_katsayisi * ceza,
+        agirlikli_ceza=agirlikli_ceza,
+        istikrar_skoru=med + agirlikli_ceza,
     )
 
 
@@ -164,7 +162,7 @@ def kategori_siralamalari(veri, ciftler, minimum, katsayi, tolerans):
     return pd.concat(parcalar, ignore_index=True)[kolonlar]
 
 
-def karsilastirmalari_hazirla(veri, minimum=3, katsayi=1.0, tolerans=1e-9):
+def karsilastirmalari_hazirla(veri, minimum=3, katsayi=VARSAYILAN_IQR_AGIRLIGI, tolerans=1e-9):
     if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 2:
         raise ValueError("Asgarî adet en az 2 olan bir tamsayı olmalı.")
     if not np.isfinite(tolerans) or tolerans < 0:
@@ -334,8 +332,7 @@ def karsilastirmalari_hazirla(veri, minimum=3, katsayi=1.0, tolerans=1e-9):
                 "ortalama",
                 "std",
                 "mad",
-                "taban_konumu",
-                "ust_yayilma_cezasi",
+                "agirlikli_ceza",
                 "istikrar_skoru",
             ]:
                 row[f"{c.kategori}_{met}"] = c[met]

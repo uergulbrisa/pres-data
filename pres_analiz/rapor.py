@@ -82,8 +82,8 @@ def raporu_yaz(veri, tablolar, cikti, minimum, katsayi, kaynak_adi=None):
         f"Asgarî adet: {minimum}. Eşik altındaki ölçümler korunur, aday sırası verilmez. Eşit skorlarda adaylar birlikte gösterilir. "
         "Tek uygun seçenek varsa karşılaştırmalı kazanan sayılmaz.",
         "",
-        f"Skor = 0.20 Q10 + 0.40 Q25 + 0.40 Medyan + {katsayi:g} × [0.25(Q75−Medyan) + 0.15(P90−Medyan)]. "
-        "Katsayı 1 iken medyan terimi sadeleşir. Düşük alt yüzdelikler daha geniş bir dağılımın skorunu iyileştirebilir. Tam hassasiyetle sıralanır; tabloda gösterim yuvarlanır.",
+        f"Skor = medyan + {katsayi:g} × IQR. "
+        "Düşük skor önce gelir. Medyan ve IQR farklı kategorileri desteklediğinde sıra seçilen ağırlığa bağlıdır. Sıralama yuvarlamadan önce yapılır.",
         "",
         "İki ayrı makine sorusu: Her makinenin en iyi mevcut C’siyle karşılaştırma, ayar seçimine izin verir. "
         "Ortak-C tablosu ise bütün makinelerde adet eşiğini sağlayan aynı C kümesini eşit ağırlıkla kullanır. "
