@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 
 # Yerel saha verileri
+/dataset/
 /veri/*
 !/veri/temiz_ara_tablo.csv
 /tts_cache/
