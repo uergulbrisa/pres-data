@@ -2,7 +2,7 @@
 
 Makine ve ürün bazında C1–C4 ayarlarının D ölçümlerini karşılaştırır. Her çalışma genel kategori sıralamasını, makine ve ürün bazındaki değişimi, her makine–ürün çifti için en iyi ve en kötü uygun seçenekleri üretir.
 
-**Örnek sonuçları inceleyin:** [Grafikli yorumlama rehberi](raporlar/ornek-analiz/README.md) · [Tam rapor](raporlar/ornek-analiz/Rapor.md) · [Excel tabloları](raporlar/ornek-analiz/analiz_tablolari.xlsx)
+**Önceki skor yöntemiyle üretilmiş örnek sonuçlar** [Grafikli yorumlama rehberi](raporlar/ornek-analiz/README.md) · [Tam rapor](raporlar/ornek-analiz/Rapor.md) · [Excel tabloları](raporlar/ornek-analiz/analiz_tablolari.xlsx)
 
 ## Çalıştırma
 
@@ -44,7 +44,7 @@ Her çalışma sonuçları doğrudan `analiz_ciktilari/` içine yazar ve önceki
 
 Her makine–ürün çifti için `kategori_onerileri.csv` kararını ve gerekçesini gösterir. Aynı karar ilgili çiftin grafiğinde ve Excel’in ilk sayfasında görünür. Ayrıntılı sıralamalar, ham ölçümler, veri kalitesi ve varsa referans karşılaştırması `analiz_tablolari.xlsx` içinde ayrı sayfalardadır. Okuma hatası yaşanırsa ilgili satırlar `okuma_hatalari.csv` içinde listelenir.
 
-Düşük skor tercih edilir. Varsayılan skor **0,20 × Q10 + 0,40 × Q25 + 0,25 × Q75 + 0,15 × P90** olarak hesaplanır. Medyan sıralı ölçümlerin orta değeridir. IQR = Q75 − Q25. P90, 90. yüzdelik değerdir. Eşit skorlu adaylar aynı sırayı paylaşır. Üçten az ölçüm içeren hücreler görünür ve sıra almaz. Genel sonuç üretim karışımından etkilenir. Yayılım, aynı makine–ürün–kategori için gözlenen ölçümlerden hesaplanır.
+Düşük skor tercih edilir. Varsayılan skor **medyan + 0,5 × IQR** olarak hesaplanır. Medyan aynı kaldığında IQR’ın 2 birim artması skoru 1 birim yükseltir. 0,5 katsayısı ölçüm düzeyi ile yayılım arasında seçilen ağırlıktır. Katsayının üretim hedefinize uygunluğu saha verileriyle sınanmalıdır. Panel hafızası eski dosyaların sıralarını ve kararlarını ilk kullanımda günceller. Medyan sıralı ölçümlerin orta değeridir. IQR = Q75 − Q25. P90, 90. yüzdelik değerdir. Eşit skorlu adaylar aynı sırayı paylaşır. Üçten az ölçüm içeren hücreler görünür ve sıra almaz. Genel sonuç üretim karışımından etkilenir. Yayılım, aynı makine–ürün–kategori için gözlenen ölçümlerden hesaplanır.
 
 ## Depo düzeni
 

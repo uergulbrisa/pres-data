@@ -67,7 +67,7 @@ function chart(rows) {
     medyan:"Medyan, sıralı ölçümlerin ortasındaki değerdir. Ölçüm sayısı çiftse ortadaki iki değerin ortalaması alınır.",
     iqr:"IQR = Q75 − Q25. Ölçümlerin ortadaki %50’sinin kapladığı aralığın genişliğidir.",
     p90:"P90, ölçümlerin 90. yüzdelik değeridir.",
-    istikrar_skoru:"Ölçüm dağılımını tek sayıda özetler. Düşük skor sıralamada avantaj sağlar. Deneme kararı için medyan ve IQR de karşılaştırılır.",
+    istikrar_skoru:"Skor = medyan + 0,5 × IQR. En düşük skor ilk sırayı alır. Deneme kararı için medyan ve IQR de karşılaştırılır.",
     adet:"Seçtiğin makine ve ürün kapsamındaki ölçüm sayısını kategori başına gösterir."
   };
   e.append(node("p",descriptions[metric]));
@@ -116,7 +116,7 @@ const graphNames=["Genel ölçüm dağılımı","Kapsam, medyan ve skor","Katego
 let memoryRequest=0;
 function rankHistory(result){
   const panel=card("Arşivin tamamında kategori sıralaması");
-  panel.append(node("p","Aynı makine, ürün ve uygun kategori kümesi için her farklı ölçüm grubu bir kez sayılır. İlk sıra en düşük skoru, son sıra en yüksek skoru gösterir. Kontrollü deneme kararı ayrıca medyan ve IQR’a dayanır."));
+  panel.append(node("p","Aynı makine, ürün ve uygun kategori kümesi için her farklı ölçüm grubu bir kez sayılır. Skor = medyan + 0,5 × IQR. İlk sıra en düşük skoru, son sıra en yüksek skoru gösterir. Kontrollü deneme kararı ayrıca medyan ve IQR’a dayanır."));
   const controls=node("div",null,"filters");
   const machine=node("select"), product=node("select");
   for(const [title,select] of [["Makine",machine],["Ürün",product]]){
@@ -128,7 +128,7 @@ function rankHistory(result){
     const groups=result.tutarlilik.filter(g=>(!machine.value||machine.value===g.makine)&&(!product.value||product.value===g.urun));
     const counts=groups.flatMap(g=>g.kapsam.map(k=>{
       const c=g.kategoriler[k];
-      return [g.makine,g.urun,g.kapsam.join(", "),k,g.dosya,c.ilk||0,c.ilk_ortak||0,c.son||0,c.son_ortak||0,g.tam_esit,c.deneme||0];
+      return [g.makine,g.urun,g.kapsam.join(", "),k,g.dosya,c.ilk||0,c.ilk_korunan||0,c.ilk_ortak||0,c.son||0,c.son_korunan||0,c.son_ortak||0,g.tam_esit,c.deneme||0];
     }));
     body.replaceChildren();
     function enSik(g,alan){
@@ -140,8 +140,9 @@ function rankHistory(result){
       body.append(table(["Makine","Ürün","Uygun kategoriler","En sık tek başına ilk","En sık tek başına son"],
         groups.map(g=>[g.makine,g.urun,g.kapsam.join(", "),enSik(g,"ilk"),enSik(g,"son")])));
       body.append(node("h3","Kategoriye göre dosya sayıları"));
+      body.append(node("p","“İlk sırayı korudu” ve “Son sırayı korudu” sütunları, IQR ağırlığı 0,25 ile 1 arasında hangi değeri alırsa alsın kategorinin yine tek başına ilk veya son kaldığı dosyaları sayar. Bu sayıları aynı satırdaki tek başına ilk ve son sayılarıyla karşılaştırın."));
     }
-    body.append(table(["Makine","Ürün","Uygun kategoriler","Kategori","Dosya","Tek başına ilk","Ortak ilk","Tek başına son","Ortak son","Tümü eşit","Kontrollü dene"],counts));
+    body.append(table(["Makine","Ürün","Uygun kategoriler","Kategori","Dosya","Tek başına ilk","İlk sırayı korudu","Ortak ilk","Tek başına son","Son sırayı korudu","Ortak son","Tümü eşit","Kontrollü dene"],counts));
     const duplicates=groups.reduce((n,g)=>n+g.tekrar,0);
     body.append(node("p","Bu seçimde "+duplicates+" tekrarlanan grup atlandı. Arşivin tamamında ikiden az uygun kategorisi olan "+result.yetersiz+" dosya–grup kaydı sıralama dışında. Tüm skorlar eşitse ilk ve son sıra yerine “Tümü eşit” sayılır."));
   }
@@ -188,8 +189,8 @@ async function memoryView(out, id) {
         g.tahmin||"—",g.kategori?g.karar+" · "+g.kategori:g.karar,fmt(g.medyan_farki),fmt(g.iqr_farki),g.yorum
       ])));
       detail.querySelector(".scroll")?.remove();
-      detail.append(table(["Makine","Ürün","Kategori","Skor sırası","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
-        g.makine,g.urun,c.kategori,fmt(c.sira),fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)
+      detail.append(table(["Makine","Ürün","Kategori","Skor sırası","Skor","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
+        g.makine,g.urun,c.kategori,fmt(c.sira),fmt(c.istikrar_skoru),fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)
       ]))));
     }
     machine.onchange=draw;draw();

@@ -87,7 +87,7 @@ class BestTests(unittest.TestCase):
     def test_stats_match_independent_quantiles_and_score(self):
         x = [0, 1, 2, 3, 4]
         s = NS["gelismis_istatistik_hesapla"](x)
-        self.assertAlmostEqual(s["istikrar_skoru"], 1.77)
+        self.assertAlmostEqual(s["istikrar_skoru"], 3.0)
         self.assertAlmostEqual(s["medyan"], statistics.median(x))
         self.assertAlmostEqual(s["std"], statistics.stdev(x))
         self.assertTrue(math.isnan(NS["gelismis_istatistik_hesapla"]([1])["std"]))
