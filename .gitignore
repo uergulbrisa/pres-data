@@ -20,6 +20,7 @@ __pycache__/
 ayarlar.py
 connection.py
 deneme.ipynb
+sqliteanaliz.ipynb
 # Yerel analiz hafızası
 hafiza.sqlite3
 hafiza.sqlite3-*
