@@ -4,6 +4,7 @@ import asyncio
 import csv
 import io
 import json
+import mimetypes
 import re
 import secrets
 import shutil
@@ -17,7 +18,8 @@ import tornado.web
 from tornado.httpserver import HTTPServer
 from tornado.ioloop import PeriodicCallback
 
-from .hafiza import arsiv, grup_ozetleri, kaydet, proje_hafizasi
+from .hafiza import (arsiv, grup_ozetleri, kaydet, proje_hafizasi, panel_kaydi, panel_listesi,
+                     eski_panel_kaynagi, eski_paneli_kaydet, mevcut_panel_id)
 from . import analizi_calistir
 from .yapilandirma import CSV_SUTUNLARI
 from .veri import CsvHucreHatasi
@@ -29,19 +31,41 @@ CIKTILAR = ("analiz_tablolari.xlsx", "kategori_onerileri.csv", "Rapor.md")
 
 
 def analiz(kaynak, hedef, ayirac=",", sutunlar=None, hafiza=None, sahip=None):
+    if hafiza is not None:
+        icerik = kaynak.read_bytes()
+        kimlik = mevcut_panel_id(hafiza, sahip, icerik, ayirac, sutunlar)
+        if kimlik is not None:
+            return panel_kaydi(hafiza, sahip, kimlik)
     sonuc = analizi_calistir(kaynak, hedef, ayirac=ayirac, sutunlar=sutunlar, detay=False)
     tablolar = sonuc["tablolar"]
     def kayitlar(ad):
         return json.loads(tablolar[ad].to_json(orient="records", double_precision=15))
     siralar = kayitlar("kategori_siralamasi")
     oneriler = kayitlar("kategori_onerileri")
-    hafiza_id = None
-    if hafiza is not None:
-        ozet = grup_ozetleri(sonuc["veri"]["uzun"], siralar, oneriler)
-        hafiza_id = kaydet(hafiza, sahip, kaynak.name, kaynak.read_bytes(), ayirac, sutunlar, ozet)
-    return dict(siralar=siralar, oneriler=oneriler, hafiza_id=hafiza_id,
-                dosyalar=[ad for ad in CIKTILAR if (hedef / ad).is_file()],
-                grafikler=sorted(p.name for p in (hedef / "grafikler").glob("*.png")))
+    panel = dict(siralar=siralar, oneriler=oneriler,
+                 dosyalar=[ad for ad in CIKTILAR if (hedef / ad).is_file()],
+                 grafikler=sorted(p.name for p in (hedef / "grafikler").glob("*.png")))
+    if hafiza is None:
+        return panel
+    ozet = grup_ozetleri(sonuc["veri"]["uzun"], siralar, oneriler)
+    kimlik = kaydet(hafiza, sahip, kaynak.name, icerik, ayirac, sutunlar, ozet, panel, hedef)
+    return panel_kaydi(hafiza, sahip, kimlik)
+
+
+def arsiv_paneli(db, sahip, kimlik):
+    panel = panel_kaydi(db, sahip, kimlik)
+    if panel is None:
+        ad, icerik, ayar = eski_panel_kaynagi(db, sahip, kimlik)
+        ayirac, sutunlar = json.loads(ayar)
+        with tempfile.TemporaryDirectory() as gecici:
+            klasor = Path(gecici)
+            kaynak = klasor / Path(ad.replace("\\", "/")).name
+            kaynak.write_bytes(icerik)
+            hedef = klasor / "sonuc"
+            panel = analiz(kaynak, hedef, ayirac, sutunlar)
+            eski_paneli_kaydet(db, kimlik, panel, hedef)
+        panel = panel_kaydi(db, sahip, kimlik)
+    return panel
 
 
 class Sayfa(tornado.web.RequestHandler):
@@ -89,6 +113,26 @@ class Hafiza(API):
         self.write(sonuc)
 
 
+class ArsivPaneli(API):
+    async def get(self, kimlik=None, dosya=None):
+        db, sahip = self.settings["hafiza"], self.hafiza_sahibi()
+        try:
+            if kimlik is None:
+                self.write(dict(dosyalar=await asyncio.to_thread(panel_listesi, db, sahip)))
+            elif dosya is None:
+                sonuc = await asyncio.get_running_loop().run_in_executor(
+                    self.settings["worker"], arsiv_paneli, db, sahip, int(kimlik))
+                self.write(sonuc)
+            else:
+                icerik = await asyncio.to_thread(panel_kaydi, db, sahip, int(kimlik), dosya)
+                self.set_header("Content-Type", mimetypes.guess_type(dosya)[0] or "application/octet-stream")
+                if not dosya.endswith(".png"):
+                    self.set_header("Content-Disposition", f'attachment; filename="{dosya}"')
+                self.finish(icerik)
+        except KeyError:
+            raise tornado.web.HTTPError(404, "Kayıt bulunamadı.")
+
+
 class Basliklar(API):
     def post(self):
         dosya = self.csv_al()
@@ -134,8 +178,8 @@ class Calistir(API):
                 kaynak.write_bytes(dosya.body)
                 sonuc = await asyncio.get_running_loop().run_in_executor(
                     self.settings["worker"], analiz, kaynak, hedef, ayirac, sutunlar, self.settings["hafiza"], sahip)
-            self.settings["sureler"][kimlik] = time.monotonic()
-            self.write(dict(sonuc, kimlik=kimlik, kaynak=kaynak.name))
+            shutil.rmtree(hedef, ignore_errors=True)
+            self.write(sonuc)
         except CsvHucreHatasi as exc:
             self.settings["sureler"][kimlik] = time.monotonic()
             self.set_status(400)
@@ -168,7 +212,9 @@ async def baslat(adres, port, hafiza):
                     del sureler[kimlik]
         app = tornado.web.Application([
             (r"/", Sayfa), (r"/api/hafiza", Hafiza), (r"/api/basliklar", Basliklar), (r"/api/analiz", Calistir),
-            (r"/dosya/([a-f0-9]{40}/(?:okuma_hatalari\.csv|analiz_tablolari\.xlsx|kategori_onerileri\.csv|Rapor\.md|grafikler/[a-zA-Z0-9_]+\.png))", Dosya, {"path": gecici}),
+            (r"/api/arsiv", ArsivPaneli), (r"/api/arsiv/([0-9]{1,18})", ArsivPaneli),
+            (r"/api/arsiv/([0-9]{1,18})/(analiz_tablolari\.xlsx|kategori_onerileri\.csv|Rapor\.md|grafikler/[a-zA-Z0-9_]+\.png)", ArsivPaneli),
+            (r"/dosya/([a-f0-9]{40}/okuma_hatalari\.csv)", Dosya, {"path": gecici}),
             (r"/panel/(panel\.(?:css|js))", tornado.web.StaticFileHandler, {"path": str(PANEL)}),
         ], xsrf_cookies=True, hafiza=hafiza, kok=kok, worker=worker, yerel_proje=adres in ("localhost", "127.0.0.1", "::1"), sureler=sureler)
         HTTPServer(app, max_buffer_size=LIMIT + 65536, max_body_size=LIMIT + 65536).listen(port, address=adres)
