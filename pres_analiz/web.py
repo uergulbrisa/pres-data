@@ -19,7 +19,7 @@ from tornado.httpserver import HTTPServer
 from tornado.ioloop import PeriodicCallback
 
 from .hafiza import (arsiv, grup_ozetleri, kaydet, proje_hafizasi, panel_kaydi, panel_listesi,
-                     eski_panel_kaynagi, eski_paneli_kaydet, mevcut_panel_id)
+                     mevcut_panel_id)
 from . import analizi_calistir
 from .yapilandirma import CSV_SUTUNLARI
 from .veri import CsvHucreHatasi
@@ -42,30 +42,17 @@ def analiz(kaynak, hedef, ayirac=",", sutunlar=None, hafiza=None, sahip=None):
         return json.loads(tablolar[ad].to_json(orient="records", double_precision=15))
     siralar = kayitlar("kategori_siralamasi")
     oneriler = kayitlar("kategori_onerileri")
+    eksik = [ad for ad in CIKTILAR if not (hedef / ad).is_file()]
+    if eksik:
+        raise ValueError("Analiz çıktısı oluşturulamadı: " + ", ".join(eksik))
     panel = dict(siralar=siralar, oneriler=oneriler,
-                 dosyalar=[ad for ad in CIKTILAR if (hedef / ad).is_file()],
+                 dosyalar=list(CIKTILAR),
                  grafikler=sorted(p.name for p in (hedef / "grafikler").glob("*.png")))
     if hafiza is None:
         return panel
     ozet = grup_ozetleri(sonuc["veri"]["uzun"], siralar, oneriler)
     kimlik = kaydet(hafiza, sahip, kaynak.name, icerik, ayirac, sutunlar, ozet, panel, hedef)
     return panel_kaydi(hafiza, sahip, kimlik)
-
-
-def arsiv_paneli(db, sahip, kimlik):
-    panel = panel_kaydi(db, sahip, kimlik)
-    if panel is None:
-        ad, icerik, ayar = eski_panel_kaynagi(db, sahip, kimlik)
-        ayirac, sutunlar = json.loads(ayar)
-        with tempfile.TemporaryDirectory() as gecici:
-            klasor = Path(gecici)
-            kaynak = klasor / Path(ad.replace("\\", "/")).name
-            kaynak.write_bytes(icerik)
-            hedef = klasor / "sonuc"
-            panel = analiz(kaynak, hedef, ayirac, sutunlar)
-            eski_paneli_kaydet(db, kimlik, panel, hedef)
-        panel = panel_kaydi(db, sahip, kimlik)
-    return panel
 
 
 class Sayfa(tornado.web.RequestHandler):
@@ -120,8 +107,9 @@ class ArsivPaneli(API):
             if kimlik is None:
                 self.write(dict(dosyalar=await asyncio.to_thread(panel_listesi, db, sahip)))
             elif dosya is None:
-                sonuc = await asyncio.get_running_loop().run_in_executor(
-                    self.settings["worker"], arsiv_paneli, db, sahip, int(kimlik))
+                sonuc = await asyncio.to_thread(panel_kaydi, db, sahip, int(kimlik))
+                if sonuc is None:
+                    raise tornado.web.HTTPError(409, "Bu kaydın analiz çıktıları eksik. CSV dosyasını yeniden yükleyin.")
                 self.write(sonuc)
             else:
                 icerik = await asyncio.to_thread(panel_kaydi, db, sahip, int(kimlik), dosya)
@@ -230,6 +218,6 @@ if __name__ == "__main__":
     parser.add_argument("--hafiza", type=Path, help="SQLite dosyası (varsayılan: proje kökündeki hafiza.sqlite3)")
     args = parser.parse_args()
     hafiza = args.hafiza.expanduser() if args.hafiza else proje_hafizasi(
-        Path(__file__).resolve().parents[1] / "hafiza.sqlite3", Path.home() / ".pres-analiz" / "hafiza.sqlite3"
+        Path(__file__).resolve().parents[1] / "hafiza.sqlite3"
     )
     asyncio.run(baslat(args.adres, args.port, hafiza))

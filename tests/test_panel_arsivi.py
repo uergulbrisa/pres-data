@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pres_analiz.hafiza import kaydet, panel_kaydi, panel_listesi
-from pres_analiz.web import analiz, arsiv_paneli
+from pres_analiz.web import analiz
 
 
 class KaliciPanelTesti(unittest.TestCase):
@@ -23,11 +23,11 @@ class KaliciPanelTesti(unittest.TestCase):
                 yollar = sonuc["dosyalar"] + ["grafikler/" + ad for ad in sonuc["grafikler"]]
                 beklenen = {ad: (hedef / ad).read_bytes() for ad in yollar}
             eski = kaydet(db, "iki", "eski.csv", icerik, ",", sutunlar, [])
-            eski_panel = arsiv_paneli(db, "iki", eski)
-            self.assertEqual(eski_panel["siralar"], sonuc["siralar"])
+            once = db.read_bytes()
             with patch("pres_analiz.web.analizi_calistir", side_effect=AssertionError("Tekrar analiz")):
-                self.assertEqual(arsiv_paneli(db, "bir", kimlik), sonuc)
-                self.assertEqual(arsiv_paneli(db, "iki", eski), eski_panel)
+                self.assertEqual(panel_kaydi(db, "bir", kimlik), sonuc)
+                self.assertIsNone(panel_kaydi(db, "iki", eski))
+                self.assertEqual(db.read_bytes(), once)
                 kopya = Path(tmp) / "kopya.csv"
                 kopya.write_bytes(icerik)
                 self.assertEqual(analiz(kopya, Path(tmp), ",", sutunlar, db, "bir"), sonuc)
@@ -37,7 +37,7 @@ class KaliciPanelTesti(unittest.TestCase):
                     panel_kaydi(db, "iki", kimlik, ad)
             self.assertEqual(len(panel_listesi(db, "bir")), 1)
             with self.assertRaises(KeyError):
-                arsiv_paneli(db, "iki", kimlik)
+                panel_kaydi(db, "iki", kimlik)
 
     def test_eksik_cikti_yarim_kayit_birakmaz(self):
         with tempfile.TemporaryDirectory() as tmp:

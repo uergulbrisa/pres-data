@@ -257,11 +257,18 @@ async function openArchive(id){
   render();
   try{
     const response=await fetch("/api/arsiv/"+id);
-    if(!response.ok)throw Error("Kayıtlı analiz açılamadı. Sayfayı yenileyerek tekrar deneyin.");
+    if(!response.ok){
+      const error=await response.json().catch(()=>({}));
+      throw Error(error.hata||"Kayıtlı analiz açılamadı.");
+    }
     const result=await response.json();
     if(request===archiveRequest)load(result,page!=="memory");
   }catch(err){
-    if(request===archiveRequest){archiveStatus=err.message;render();}
+    if(request===archiveRequest){
+      archiveStatus=err.message;
+      if(page==="memory"){++memoryRequest;$("content").replaceChildren(node("p",archiveStatus));}
+      else render();
+    }
   }
 }
 async function startArchive(){
