@@ -184,6 +184,18 @@ async function memoryView(out, id) {
         g.makine,g.urun,g.gecmis,[...Object.entries(g.oylar).map(([k,n])=>k+" ("+n+")"),...(g.kararsiz?["Kontrollü deneme önerisi yok ("+g.kararsiz+")"]:[])].join(", ")||"—",
         g.tahmin||"—",g.kategori?g.karar+" · "+g.kategori:g.karar,fmt(g.medyan_farki),fmt(g.iqr_farki),g.yorum
       ])));
+      body.append(node("h3","Geçmiş skorlardan kategori tahmini"));
+      const forecasts=rows.flatMap(g=>g.skor_tahminleri.map(t=>[
+        g.makine,g.urun,t.yon==="ilk"?"En düşük skor":"En yüksek skor",t.dosya,
+        t.aday.join(", "),t.gozlenen.join(", "),t.sinanan,fmt(t.model_farki),fmt(t.siklik_farki)
+      ]));
+      if(forecasts.length){
+        body.append(node("p","Model her CSV’de kategori skorundan o dosyadaki kategorilerin medyan skorunu çıkarır. Geçmişte bu farkın medyanı en düşük ve en yüksek olan kategorileri tahmin eder. Seçilen CSV eğitim dışında kalır."));
+        body.append(table(["Makine","Ürün","Hedef","Geçmiş CSV","Model tahmini","Seçilen CSV’de sonuç","Sınanan CSV","Model hatası (puan)","Sıklık yöntemi hatası (puan)"],forecasts));
+        body.append(node("p","En az 5 geçmiş CSV varsa her dosya bir kez eğitim dışında sınanır. Hata, seçilen kategorinin o dosyadaki hedef skordan ortalama uzaklığıdır. Küçük değer daha iyidir. Eşit tahminlerin hataları ortalanır. Sıklık yöntemi geçmişte en sık tek başına ilk veya son olan kategoriyi seçer."));
+      }else{
+        body.append(node("p","Tahmin için aynı makine, ürün ve uygun kategorileri içeren en az 3 farklı geçmiş CSV gerekir."));
+      }
       detail.querySelector(".scroll")?.remove();
       detail.append(table(["Makine","Ürün","Kategori","Skor sırası","Skor","Adet","Medyan","IQR","P90"],rows.flatMap(g=>g.hucreler.map(c=>[
         g.makine,g.urun,c.kategori,fmt(c.sira),fmt(c.istikrar_skoru),fmt(c.adet),fmt(c.medyan),fmt(c.iqr),fmt(c.p90)

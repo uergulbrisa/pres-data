@@ -6,6 +6,8 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
+from .tahmin import kategori_tahmini
+
 YONTEM = 2
 
 
@@ -210,7 +212,7 @@ def arsiv(db, sahip, secilen=None):
         gorulen = {g["imza"]}
         kaynaklar = set()
         oy = Counter()
-        adet = 0
+        egitim = []
         for eski_sha, eski in gecmis[g["makine"], g["urun"]]:
             if len(kapsam) < 2 or kapsam != {c["kategori"] for c in eski["hucreler"] if c["sira"] is not None}:
                 continue
@@ -218,9 +220,11 @@ def arsiv(db, sahip, secilen=None):
                 continue
             gorulen.add(eski["imza"])
             kaynaklar.add(eski_sha)
-            adet += 1
+            egitim.append(eski)
             if eski["kategori"]:
                 oy[eski["kategori"]] += 1
+        adet = len(egitim)
+        g["skor_tahminleri"] = kategori_tahmini(egitim, g)
         aday, destek = oy.most_common(1)[0] if oy else ("", 0)
         if adet < 2 or 2 * destek <= adet:
             aday = ""
