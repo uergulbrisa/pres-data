@@ -167,10 +167,6 @@ async function memoryView(out, id) {
       return;
     }
     out.prepend(rankHistory(result));
-    const picker=node("label","Arşivden dosya seç"), select=node("select");
-    options(select,result.dosyalar.map(f=>[String(f.id),f.ad+" · #"+f.id]));
-    select.id="archive-picker";select.value=String(result.secilen);picker.append(select);summary.append(picker);
-    select.onchange=()=>memoryView(out,select.value);
     summary.append(node("p","Her makine ve ürün için aynı uygun kategorileri içeren önceki dosyalar karşılaştırılır. En az iki farklı kayıt ve dosyaların yarısından fazlasında aynı kontrollü deneme önerisi varsa geçmiş tercih gösterilir."));
     summary.append(node("p","Farklar seçilen dosyadan hesaplanır: geçmiş tercihin medyanı veya IQR değeri eksi o ölçütteki en düşük rakip değeri. Negatif fark geçmiş tercih lehinedir. Aynı ölçüm birimini kullanan dosyalarla çalışın. Örtüşen örneklemler desteği olduğundan yüksek gösterebilir."));
     const filter=node("label","Makine"), machine=node("select");
@@ -202,10 +198,10 @@ function render() {
   const out=$("content");out.replaceChildren();
   $("filters").style.display=(!data||page==="files"||page==="memory")?"none":"";
   $("source").hidden=page==="memory";
-  if(page==="memory"){memoryView(out,data?.hafiza_id);return;}
-  if(!data){out.append(node("p","Bu sayfada sonuçları görmek için CSV yükleyin. Kayıtlı analizleri Hafıza sekmesinden inceleyebilirsiniz."));return;}
+  if(page==="memory"){memoryView(out,$("batch-result").value);return;}
+  if(!data){out.append(node("p",archiveStatus));return;}
   const {rows,pairs,decisions}=filterRows();
-  const base="/dosya/"+data.kimlik+"/";
+  const base="/api/arsiv/"+data.hafiza_id+"/";
   if(page==="overview"){
     const stats=node("div",null,"stats");
     for(const [label,v] of [["Ölçüm sayısı",rows.reduce((n,r)=>n+r.adet,0)],["Makine",values(pairs,"makine").length],["Ürün",values(pairs,"urun").length],["Kategori",rows.length]]){
@@ -230,12 +226,12 @@ function render() {
     for(const f of data.dosyalar){const a=node("a","↓　"+f,"download");a.href=base+encodeURIComponent(f);a.download=f;e.append(a);}out.append(e);
   }
 }
-function load(result) {
+function load(result, redraw=true) {
   data=result;
   decisionType="";
   $("source").textContent="Yüklenen dosya　·　"+data.kaynak;
   ["machine","product","category"].forEach(id=>$(id).value="");
-  updateFilters();changePage("overview");
+  updateFilters();if(redraw)render();
 }
 function status(message,error=false) {$("errors").hidden=true;$("errors").replaceChildren();$("status").textContent=message;$("status").classList.toggle("error",error);}
 async function post(path,body) {
@@ -245,7 +241,43 @@ async function post(path,body) {
   if(!res.ok){const err=await res.json().catch(()=>({}));throw Object.assign(new Error(err.hata||("İstek tamamlanamadı ("+res.status+").")),{details:err});}
   return res.json();
 }
-let queue=[], batchResults=[];
+let queue=[], archiveRequest=0, archiveFiles=[];
+let archiveStatus="Arşiv okunuyor…";
+function showArchiveList(files,selected){
+  archiveFiles=files;
+  options($("batch-result"),files.map(f=>[String(f.id),f.ad+" · #"+f.id]));
+  $("batch-result").value=String(selected);
+  $("batch-label").hidden=!files.length;
+}
+async function openArchive(id){
+  const request=++archiveRequest;
+  data=null;
+  $("source").textContent="";
+  archiveStatus="Kayıtlı analiz açılıyor…";
+  render();
+  try{
+    const response=await fetch("/api/arsiv/"+id);
+    if(!response.ok)throw Error("Kayıtlı analiz açılamadı. Sayfayı yenileyerek tekrar deneyin.");
+    const result=await response.json();
+    if(request===archiveRequest)load(result,page!=="memory");
+  }catch(err){
+    if(request===archiveRequest){archiveStatus=err.message;render();}
+  }
+}
+async function startArchive(){
+  const request=archiveRequest;
+  try{
+    const response=await fetch("/api/arsiv");
+    if(!response.ok)throw Error("Arşiv listesi okunamadı.");
+    const result=await response.json();
+    if(request!==archiveRequest)return;
+    if(result.dosyalar.length){
+      const id=result.dosyalar[0].id;
+      showArchiveList(result.dosyalar,id);
+      await openArchive(id);
+    }else{archiveStatus="Analiz görmek için ilk CSV dosyanızı yükleyin.";render();}
+  }catch(err){if(request===archiveRequest)$("content").replaceChildren(node("p",err.message));}
+}
 function showIssue(file,err){
   const box=$("errors");
   box.hidden=false;
@@ -296,7 +328,7 @@ async function inspect(){
   $("status").textContent=count+" / "+files.length+" dosya analize hazır.";
   $("run").disabled=count===0;
 }
-$("batch-result").onchange=()=>load(batchResults[Number($("batch-result").value)]);
+$("batch-result").onchange=()=>openArchive($("batch-result").value);
 $("form").onsubmit=async e=>{
   e.preventDefault();if(busy)return;
   for(const item of queue.filter(item=>item.group)){
@@ -320,10 +352,11 @@ $("form").onsubmit=async e=>{
     const failed=queue.length-results.length;
     $("status").textContent=results.length+" dosya analiz edildi. "+failed+" dosyada hata.";
     if(results.length){
-      batchResults=results;
-      options($("batch-result"),results.map((r,i)=>[String(i),r.kaynak]));
-      $("batch-result").value=String(results.length-1);
-      $("batch-label").hidden=results.length<2;
+      ++archiveRequest;
+      const files=new Map(archiveFiles.map(f=>[f.id,f]));
+      for(const r of results)files.set(r.hafiza_id,{id:r.hafiza_id,ad:r.kaynak});
+      showArchiveList([...files.values()].sort((a,b)=>b.id-a.id),results[results.length-1].hafiza_id);
+      page="overview";
       load(results[results.length-1]);
     }
     if(!failed)$("dialog").close();
@@ -337,4 +370,4 @@ $("csv").onchange=$("sep").onchange=inspect;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>changePage(b.dataset.page));
 for(const id of ["machine","product","category"])$(id).onchange=()=>{updateFilters();render();};
 $("reset").onclick=()=>{decisionType="";for(const id of ["machine","product","category"])$(id).value="";updateFilters();render();};
-render();
+startArchive();
