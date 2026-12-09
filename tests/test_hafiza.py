@@ -32,29 +32,6 @@ class HafizaTestleri(unittest.TestCase):
             self.assertEqual(oku(ilk)["gecmis"],0)
             self.assertEqual(arsiv(db,"diger")["dosyalar"],[])
 
-    def test_proje_hafizasi_eski_arsivi_bir_kez_kopyalar(self):
-        import sqlite3
-        from contextlib import closing
-        from pres_analiz.hafiza import proje_hafizasi
-
-        with tempfile.TemporaryDirectory() as tmp:
-            eski = Path(tmp) / "eski.sqlite3"
-            hedef = Path(tmp) / "hafiza.sqlite3"
-            self.assertEqual(proje_hafizasi(hedef, eski), hedef)
-            self.assertFalse(hedef.exists())
-            with closing(sqlite3.connect(eski)) as kaynak:
-                kaynak.execute("CREATE TABLE deneme (id INTEGER)")
-                kaynak.execute("INSERT INTO deneme VALUES (1)")
-                kaynak.commit()
-            proje_hafizasi(hedef, eski)
-            with closing(sqlite3.connect(hedef)) as db:
-                self.assertEqual(db.execute("SELECT id FROM deneme").fetchall(), [(1,)])
-                db.execute("INSERT INTO deneme VALUES (2)")
-                db.commit()
-            proje_hafizasi(hedef, eski)
-            with closing(sqlite3.connect(hedef)) as db:
-                self.assertEqual(db.execute("SELECT id FROM deneme").fetchall(), [(1,), (2,)])
-
     def test_arsiv_siralari_esitlikler_ve_kapsam(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "hafiza.sqlite3"
@@ -77,7 +54,7 @@ class HafizaTestleri(unittest.TestCase):
             self.assertEqual(uc["kategoriler"]["A"], {"ilk":1, "ilk_ortak":1})
             self.assertEqual(uc["kategoriler"]["C"], {"son_ortak":1, "son":1})
 
-    def test_eski_csv_yeni_skorla_bir_kez_sayilir(self):
+    def test_eski_kayit_okunurken_donusturulmez(self):
         import sqlite3
         from contextlib import closing
 
@@ -89,12 +66,10 @@ class HafizaTestleri(unittest.TestCase):
             ilk = kaydet(db, "u", "eski.csv", veri, ",", sutunlar, [])
             with closing(sqlite3.connect(db)) as conn, conn:
                 conn.execute("UPDATE analiz SET yontem=1")
-            sonuc = arsiv(db, "u", ilk)
-            sayim = sonuc["tutarlilik"][0]["kategoriler"]
-            self.assertEqual(sayim["B"]["ilk"], 1)
-            self.assertEqual(sayim["A"]["son"], 1)
-            self.assertEqual(sonuc["gruplar"][0]["kategori"], "B")
-            self.assertEqual(kaydet(db, "u", "kopya.csv", veri, ",", sutunlar, []), ilk)
+            once = db.read_bytes()
+            self.assertEqual(arsiv(db, "u")["dosyalar"], [])
+            self.assertEqual(db.read_bytes(), once)
+            self.assertNotEqual(kaydet(db, "u", "kopya.csv", veri, ",", sutunlar, []), ilk)
 
     def test_agirlik_degistiginde_ilk_ve_son_ayri_sinanir(self):
         from pres_analiz.hafiza import _siralama_say
@@ -115,7 +90,7 @@ class HafizaTestleri(unittest.TestCase):
             db = kok / "hafiza.sqlite"
             ilk = kaydet(db, "eski", "ilk.csv", b"1", ",", {}, [])
             son = kaydet(db, None, "son.csv", b"2", ",", {}, [])
-            self.assertEqual(proje_hafizasi(kok / "hafiza.sqlite3", kok / "eski"), db)
+            self.assertEqual(proje_hafizasi(kok / "hafiza.sqlite3"), db)
             self.assertEqual(arsiv(db, None)["secilen"], son)
             self.assertEqual([d["id"] for d in arsiv(db, None)["dosyalar"]], [son, ilk])
             self.assertEqual(kaydet(db, None, "kopya.csv", b"1", ",", {}, []), ilk)

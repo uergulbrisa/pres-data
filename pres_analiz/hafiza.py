@@ -1,39 +1,22 @@
 """Yerel CSV arşivi ve dosyalar arası kategori karşılaştırması."""
 import hashlib
 import json
-import os
-import tempfile
 import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
-from .istatistik import VARSAYILAN_IQR_AGIRLIGI, _ozet_tablo, _sirala
-from .oneriler import kategori_onerileri
-from .veri import veriyi_hazirla
-
 YONTEM = 2
 
 
-def proje_hafizasi(hedef, eski):
-    """Varsayılan arşivi ilk geçişte tutarlı bir SQLite yedeğinden oluştur."""
+def proje_hafizasi(hedef):
     if not hedef.exists() and hedef.with_suffix(".sqlite").is_file():
         return hedef.with_suffix(".sqlite")
-    if hedef.exists() or not eski.is_file():
-        return hedef
-    with tempfile.NamedTemporaryFile(dir=hedef.parent, prefix=hedef.name + "-", delete=False) as dosya:
-        gecici = Path(dosya.name)
-    try:
-        with closing(sqlite3.connect(eski.as_uri() + "?mode=ro", uri=True)) as kaynak:
-            with closing(sqlite3.connect(gecici)) as kopya:
-                kaynak.backup(kopya)
-        try:
-            os.link(gecici, hedef)
-        except FileExistsError:
-            pass  # Başka bir panel aynı arşivi hazırladı.
-    finally:
-        gecici.unlink(missing_ok=True)
     return hedef
+
+
+def _okuma_baglantisi(db):
+    return sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True, timeout=30)
 
 
 def grup_ozetleri(uzun, siralar, oneriler):
@@ -59,34 +42,6 @@ def grup_ozetleri(uzun, siralar, oneriler):
     return sonuc
 
 
-def _eski_skorlari_guncelle(conn, sahip):
-    # Eski oyları yeni oylarla karşılaştırmadan önce özgün ölçümlerden hesapla.
-    ids = conn.execute("SELECT id FROM analiz WHERE (? IS NULL OR sahip=?) AND yontem=1", (sahip, sahip)).fetchall()
-    if not ids:
-        return
-    conn.execute("BEGIN IMMEDIATE")
-    for (kayit_id,) in ids:
-        kayit = conn.execute("SELECT csv,ayar FROM analiz WHERE id=? AND yontem=1", (kayit_id,)).fetchone()
-        if kayit is None:
-            continue
-        icerik, ayar = kayit
-        ayirac, sutunlar = json.loads(ayar)
-        with tempfile.TemporaryDirectory() as gecici:
-            klasor = Path(gecici)
-            kaynak = klasor / "arsiv.csv"
-            kaynak.write_bytes(icerik)
-            veri = veriyi_hazirla(kaynak, klasor, ayirac=ayirac, sutunlar=sutunlar)
-        anahtarlar = ["urun", "makine"]
-        tablo = _ozet_tablo(veri["uzun"], veri["kapsam"], anahtarlar, veri["kategoriler"], VARSAYILAN_IQR_AGIRLIGI)
-        siralar = _sirala(tablo, anahtarlar, 3, 1e-9).assign(duzey="makine_urun")
-        oneriler = kategori_onerileri(siralar)
-        gruplar = grup_ozetleri(veri["uzun"],
-                                json.loads(siralar.to_json(orient="records", double_precision=15)),
-                                oneriler.to_dict(orient="records"))
-        conn.execute("UPDATE analiz SET yontem=?,ozet=? WHERE id=?",
-                     (YONTEM, json.dumps(gruplar, ensure_ascii=False), kayit_id))
-
-
 def kaydet(db, sahip, ad, icerik, ayirac, sutunlar, gruplar, panel=None, hedef=None):
     db = Path(db)
     db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -97,7 +52,6 @@ def kaydet(db, sahip, ad, icerik, ayirac, sutunlar, gruplar, panel=None, hedef=N
             id INTEGER PRIMARY KEY, sahip TEXT NOT NULL, yontem INTEGER NOT NULL, sha TEXT NOT NULL,
             ayar TEXT NOT NULL, ad TEXT NOT NULL, csv BLOB NOT NULL, ozet TEXT NOT NULL,
             UNIQUE(sahip, yontem, sha, ayar))""")
-        _eski_skorlari_guncelle(conn, sahip)
         if not conn.in_transaction:
             conn.execute("BEGIN IMMEDIATE")
         onceki = conn.execute("""SELECT id FROM analiz WHERE (? IS NULL OR sahip=?) AND yontem=? AND sha=? AND ayar=?
@@ -130,7 +84,7 @@ def _paneli_yaz(conn, kimlik, panel, hedef):
 def panel_listesi(db, sahip):
     if not Path(db).is_file():
         return []
-    with closing(sqlite3.connect(db, timeout=30)) as conn:
+    with closing(_okuma_baglantisi(db)) as conn:
         return [dict(id=i, ad=ad) for i, ad in conn.execute(
             "SELECT id,ad FROM analiz WHERE (? IS NULL OR sahip=?) AND yontem<=? ORDER BY id DESC",
             (sahip, sahip, YONTEM))]
@@ -139,7 +93,7 @@ def panel_listesi(db, sahip):
 def mevcut_panel_id(db, sahip, icerik, ayirac, sutunlar):
     if not Path(db).is_file():
         return None
-    with closing(sqlite3.connect(db, timeout=30)) as conn:
+    with closing(_okuma_baglantisi(db)) as conn:
         if not _panel_var(conn):
             return None
         satir = conn.execute("""SELECT a.id FROM analiz a JOIN panel_sonuc p ON p.analiz_id=a.id
@@ -152,7 +106,7 @@ def mevcut_panel_id(db, sahip, icerik, ayirac, sutunlar):
 def panel_kaydi(db, sahip, kimlik, dosya=None):
     if not Path(db).is_file():
         raise KeyError(kimlik)
-    with closing(sqlite3.connect(db, timeout=30)) as conn:
+    with closing(_okuma_baglantisi(db)) as conn:
         kayit = conn.execute("SELECT ad FROM analiz WHERE id=? AND (? IS NULL OR sahip=?)",
                              (kimlik, sahip, sahip)).fetchone()
         if not kayit:
@@ -173,21 +127,6 @@ def panel_kaydi(db, sahip, kimlik, dosya=None):
 
 def _panel_var(conn):
     return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='panel_sonuc'").fetchone()
-
-
-def eski_panel_kaynagi(db, sahip, kimlik):
-    with closing(sqlite3.connect(db, timeout=30)) as conn:
-        satir = conn.execute("SELECT ad,csv,ayar FROM analiz WHERE id=? AND (? IS NULL OR sahip=?)",
-                             (kimlik, sahip, sahip)).fetchone()
-        if not satir:
-            raise KeyError(kimlik)
-        return satir
-
-
-def eski_paneli_kaydet(db, kimlik, panel, hedef):
-    with closing(sqlite3.connect(db, timeout=30)) as conn, conn:
-        conn.execute("BEGIN IMMEDIATE")
-        _paneli_yaz(conn, kimlik, panel, hedef)
 
 
 def _siralama_say(ozetler, grup, sha):
@@ -236,8 +175,7 @@ def _siralama_say(ozetler, grup, sha):
 def arsiv(db, sahip, secilen=None):
     if not Path(db).is_file():
         return dict(dosyalar=[], gruplar=[], secilen=None)
-    with closing(sqlite3.connect(db, timeout=30)) as conn, conn:
-        _eski_skorlari_guncelle(conn, sahip)
+    with closing(_okuma_baglantisi(db)) as conn:
         dosyalar = [dict(id=i, ad=ad) for i, ad in conn.execute(
             "SELECT id,ad FROM analiz WHERE (? IS NULL OR sahip=?) AND yontem=? ORDER BY id DESC", (sahip, sahip, YONTEM))]
         if not dosyalar:
